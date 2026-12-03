@@ -4030,5 +4030,643 @@
   });
 })();
 </script>
+  <script>
+(function () {
+  // 10 полос дороги: множители от 1.10x до 100.00x, RTP строго 80% на каждом шаге
+  const ROAD_MULTIPLIERS = [1.10, 1.70, 2.65, 4.15, 6.55, 10.50, 17.00, 28.50, 51.00, 100.00];
+  const ROAD_STEP_RTP = 0.80;
+  const STEP_COOLDOWN_MS = 1400; // Задержка перед следующим шагом (1.4 сек)
+
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `
+    .crossy-banner-card .banner-media {
+      background: radial-gradient(circle at 50% 45%, rgba(234, 179, 8, 0.26) 0%, rgba(239, 68, 68, 0.16) 48%, rgba(11, 13, 16, 0.96) 85%);
+    }
+    .crossy-banner-card .banner-art-ring {
+      border-color: #eab308;
+      box-shadow: 0 0 22px rgba(234, 179, 8, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
+    }
+    .crossy-board-card {
+      width: 100%;
+      background: #0f131b;
+      border: 1px solid #283246;
+      border-radius: 18px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.7);
+    }
+    .crossy-road-viewport {
+      position: relative;
+      width: 100%;
+      height: 348px;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #1b202b;
+      border: 1px solid #2c3548;
+    }
+    .crossy-sidewalk {
+      height: 30px;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border-top: 2px solid #64748b;
+      border-bottom: 2px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .crossy-sidewalk.finish {
+      background: linear-gradient(180deg, #14532d 0%, #1e293b 100%);
+      border-bottom-color: #22c55e;
+      color: #86efac;
+    }
+    .crossy-lanes-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column-reverse;
+      position: relative;
+    }
+    .crossy-lane {
+      position: relative;
+      flex: 1;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      overflow: hidden;
+      transition: background 0.2s ease;
+    }
+    .crossy-lane:first-child {
+      border-bottom: none;
+    }
+    .crossy-lane.passed {
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .crossy-lane.active-target {
+      background: rgba(255, 208, 0, 0.11);
+    }
+    .crossy-lane.crash-lane {
+      background: rgba(239, 68, 68, 0.32);
+    }
+    .crossy-lane-badge {
+      position: relative;
+      z-index: 3;
+      background: rgba(11, 14, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+    .crossy-lane.passed .crossy-lane-badge {
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+    .crossy-lane.active-target .crossy-lane-badge {
+      border-color: #ffd000;
+      color: #ffd000;
+    }
+    .crossy-car {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 17px;
+      line-height: 1;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+      will-change: left;
+    }
+    .crossy-player {
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      transform: translateX(-50%);
+      font-size: 20px;
+      line-height: 1;
+      z-index: 5;
+      pointer-events: none;
+      transition: bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.8));
+    }
+    .crossy-player.hit {
+      transform: translateX(-50%) scale(1.35) rotate(25deg);
+    }
+    .crossy-cooldown-bar {
+      width: 100%;
+      height: 5px;
+      background: #161b26;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .crossy-cooldown-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffd000 0%, #22c55e 100%);
+      transition: width 0.05s linear;
+    }
+    .crossy-status-msg {
+      min-height: 20px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      color: #cbd5e1;
+    }
+    .crossy-status-msg.win  { color: #2ecc71; }
+    .crossy-status-msg.lose { color: #f87171; }
+    .crossy-status-msg.warn { color: #f97316; }
+    .crossy-actions-row {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+    .crossy-step-btn {
+      flex: 1.35;
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245, 184, 0, 0.28);
+    }
+    .crossy-step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .crossy-cashout-btn {
+      flex: 1;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #05140a;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.32);
+    }
+    .crossy-cashout-btn.hidden {
+      display: none;
+    }
+    .crossy-cashout-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .quick-bet-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+    .quick-bet-btn {
+      flex: 1;
+      background: #151a24;
+      border: 1px solid #283142;
+      color: #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .quick-bet-btn:hover:not(:disabled) {
+      border-color: #ffd000;
+      color: #ffd000;
+    }
+    .quick-bet-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  `;
+  document.head.appendChild(styleEl);
+
+  const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
+  const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
+  const minBetValue = typeof MIN_BET === 'number' ? MIN_BET : 15;
+
+  function applyBalance(nextVal) {
+    if (typeof setAndSaveBalance === 'function') {
+      setAndSaveBalance(nextVal);
+    } else if (typeof balance !== 'undefined') {
+      balance = Math.max(0, Math.floor(Number(nextVal) || 0));
+      const balEl = document.getElementById('totalBalance');
+      if (balEl) balEl.textContent = `${balance} ⭐`;
+    }
+  }
+
+  function currentBalance() {
+    return typeof balance === 'number' ? balance : 0;
+  }
+
+  // Кликабельная карточка в меню игр
+  const bannerCard = document.createElement('div');
+  bannerCard.className = 'upgrader-banner-card crossy-banner-card';
+  bannerCard.id = 'openCrossyBanner';
+  bannerCard.setAttribute('role', 'button');
+  bannerCard.setAttribute('tabindex', '0');
+  bannerCard.setAttribute('aria-label', 'Открыть игру Переход дороги');
+  bannerCard.innerHTML = `
+    <div class="banner-media">
+      <div class="banner-default-art">
+        <div class="banner-art-ring">🐔</div>
+        <span class="banner-pill">1.10x • 100.00x</span>
+      </div>
+    </div>
+    <div class="banner-footer">
+      <div style="min-width: 0;">
+        <div class="banner-footer-title">Переход</div>
+        <div class="banner-footer-desc">10 полос до 100.00x</div>
+      </div>
+      <span class="banner-play-chip">→</span>
+    </div>
+  `;
+  if (gamesGrid) gamesGrid.appendChild(bannerCard);
+
+  // Экран игры
+  const crossyScreen = document.createElement('div');
+  crossyScreen.className = 'screen-view hidden';
+  crossyScreen.id = 'crossyScreen';
+  crossyScreen.innerHTML = `
+    <div class="app-wrapper">
+      <div class="upgrader-hud-bar">
+        <button type="button" class="back-home-btn" id="backFromCrossyBtn">← К играм</button>
+        <div class="hud-stats-group">
+          <div class="hud-chip">
+            <span class="hud-chip-label">Полоса</span>
+            <span class="hud-chip-val" id="crossyHudStep">0 / 10</span>
+          </div>
+          <div class="hud-chip">
+            <span class="hud-chip-label">Множитель</span>
+            <span class="hud-chip-val chance-accent" id="crossyHudMult">1.00x</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="crossy-board-card">
+        <div class="crossy-road-viewport" id="crossyViewport">
+          <div class="crossy-sidewalk finish">
+            <span>🏁 Финишный тротуар</span>
+            <span>100.00x</span>
+          </div>
+          <div class="crossy-lanes-container" id="crossyLanesContainer"></div>
+          <div class="crossy-sidewalk start">
+            <span>🚶 Стартовый тротуар</span>
+            <span>Безопасно</span>
+          </div>
+          <div class="crossy-player" id="crossyPlayer">🐔</div>
+        </div>
+        <div class="crossy-cooldown-bar">
+          <div class="crossy-cooldown-fill" id="crossyCooldownFill"></div>
+        </div>
+      </div>
+
+      <div class="crossy-status-msg" id="crossyStatusMsg">Поставьте от ${minBetValue} ⭐ и нажмите «Сделать ход»</div>
+
+      <div class="bet-panel" id="crossyBetPanel">
+        <span>Ставка (мин. ${minBetValue})</span>
+        <div class="bet-input-group">
+          <input type="number" class="bet-input" id="crossyBetInput" value="${minBetValue}" min="${minBetValue}" step="1">
+          <span>⭐</span>
+        </div>
+      </div>
+
+      <div class="quick-bet-row" id="crossyQuickRow">
+        <button type="button" class="quick-bet-btn crossy-quick-btn" data-add="15">+15</button>
+        <button type="button" class="quick-bet-btn crossy-quick-btn" data-add="50">+50</button>
+        <button type="button" class="quick-bet-btn crossy-quick-btn" data-mult="2">x2</button>
+        <button type="button" class="quick-bet-btn crossy-quick-btn" data-max="1">Макс</button>
+      </div>
+
+      <div class="crossy-actions-row">
+        <button type="button" class="crossy-step-btn" id="crossyStepBtn">Сделать ход</button>
+        <button type="button" class="crossy-cashout-btn hidden" id="crossyCashoutBtn">Забрать</button>
+      </div>
+    </div>
+  `;
+  (gamesScreen.parentElement || document.body).appendChild(crossyScreen);
+
+  const backFromCrossyBtn = document.getElementById('backFromCrossyBtn');
+  const crossyHudStep = document.getElementById('crossyHudStep');
+  const crossyHudMult = document.getElementById('crossyHudMult');
+  const crossyLanesContainer = document.getElementById('crossyLanesContainer');
+  const crossyPlayer = document.getElementById('crossyPlayer');
+  const crossyCooldownFill = document.getElementById('crossyCooldownFill');
+  const crossyStatusMsg = document.getElementById('crossyStatusMsg');
+  const crossyBetInput = document.getElementById('crossyBetInput');
+  const crossyQuickBtns = document.querySelectorAll('.crossy-quick-btn');
+  const crossyStepBtn = document.getElementById('crossyStepBtn');
+  const crossyCashoutBtn = document.getElementById('crossyCashoutBtn');
+
+  const CAR_ICONS = ['🚗', '🚕', '🚙', '🚐', '🏎️', '🚓'];
+  let laneCars = [];
+  let trafficAnimId = null;
+  let lastTrafficTs = 0;
+
+  let roundActive = false;
+  let currentStep = 0; // 0 = стартовый тротуар, 1..10 = линии дороги
+  let activeBet = 0;
+  let stepLockedUntil = 0;
+  let cooldownTimerId = null;
+
+  function setCrossyMsg(text, type = '') {
+    crossyStatusMsg.textContent = text;
+    crossyStatusMsg.className = `crossy-status-msg ${type}`;
+  }
+
+  function buildRoadLanes() {
+    crossyLanesContainer.innerHTML = '';
+    laneCars = [];
+
+    ROAD_MULTIPLIERS.forEach((mult, idx) => {
+      const lane = document.createElement('div');
+      lane.className = 'crossy-lane';
+      lane.dataset.lane = String(idx + 1);
+
+      const dir = idx % 2 === 0 ? 1 : -1;
+      const carEl = document.createElement('span');
+      carEl.className = 'crossy-car';
+      carEl.textContent = CAR_ICONS[idx % CAR_ICONS.length];
+      if (dir === 1) carEl.style.transform = 'translateY(-50%) scaleX(-1)';
+
+      const badge = document.createElement('span');
+      badge.className = 'crossy-lane-badge';
+      badge.textContent = `${idx + 1} • ${mult.toFixed(2)}x`;
+
+      lane.appendChild(carEl);
+      lane.appendChild(badge);
+      crossyLanesContainer.appendChild(lane);
+
+      laneCars.push({
+        laneIndex: idx + 1,
+        el: carEl,
+        xPercent: Math.random() * 100,
+        speed: (22 + idx * 3.8) * dir,
+        hitBoostUntil: 0
+      });
+    });
+  }
+
+  function startTrafficLoop() {
+    if (trafficAnimId) return;
+    lastTrafficTs = performance.now();
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - lastTrafficTs) / 1000);
+      lastTrafficTs = now;
+
+      laneCars.forEach((car) => {
+        if (now < car.hitBoostUntil) return;
+        car.xPercent += car.speed * dt;
+        if (car.xPercent > 112) car.xPercent = -14;
+        if (car.xPercent < -14) car.xPercent = 112;
+        car.el.style.left = `${car.xPercent.toFixed(1)}%`;
+      });
+
+      trafficAnimId = requestAnimationFrame(tick);
+    };
+    trafficAnimId = requestAnimationFrame(tick);
+  }
+
+  function stopTrafficLoop() {
+    if (trafficAnimId) {
+      cancelAnimationFrame(trafficAnimId);
+      trafficAnimId = null;
+    }
+  }
+
+  function updatePlayerPosition(step, isHit = false) {
+    // 30px нижний тротуар, 288px на 10 полос (по 28.8px на полосу)
+    const laneHeight = 28.8;
+    const bottomPx = step === 0 ? 5 : 30 + (step - 0.5) * laneHeight - 10;
+    crossyPlayer.style.bottom = `${bottomPx.toFixed(1)}px`;
+    crossyPlayer.textContent = isHit ? '💥' : step === 10 ? '🏆' : '🐔';
+    crossyPlayer.classList.toggle('hit', isHit);
+
+    const lanes = crossyLanesContainer.querySelectorAll('.crossy-lane');
+    lanes.forEach((laneEl) => {
+      const num = Number(laneEl.dataset.lane);
+      laneEl.classList.toggle('passed', num <= step && !isHit);
+      laneEl.classList.toggle('active-target', roundActive && num === step + 1);
+      if (isHit && num === step) laneEl.classList.add('crash-lane');
+      else if (!isHit) laneEl.classList.remove('crash-lane');
+    });
+  }
+
+  function updateCrossyControls() {
+    const now = Date.now();
+    const inCooldown = now < stepLockedUntil;
+
+    backFromCrossyBtn.disabled = roundActive;
+    crossyBetInput.disabled = roundActive;
+    crossyQuickBtns.forEach((b) => (b.disabled = roundActive));
+
+    if (!roundActive) {
+      crossyHudStep.textContent = '0 / 10';
+      crossyHudMult.textContent = '1.00x';
+      crossyStepBtn.textContent = 'Сделать ход';
+      crossyStepBtn.disabled = false;
+      crossyCashoutBtn.classList.add('hidden');
+      crossyCashoutBtn.disabled = true;
+      return;
+    }
+
+    const curMult = currentStep > 0 ? ROAD_MULTIPLIERS[currentStep - 1] : 1.00;
+    crossyHudStep.textContent = `${currentStep} / 10`;
+    crossyHudMult.textContent = `${curMult.toFixed(2)}x`;
+
+    if (inCooldown) {
+      const leftSec = ((stepLockedUntil - now) / 1000).toFixed(1);
+      crossyStepBtn.textContent = `Ждите ${leftSec}с...`;
+      crossyStepBtn.disabled = true;
+    } else {
+      const nextMult = ROAD_MULTIPLIERS[currentStep];
+      crossyStepBtn.textContent = `Сделать шаг (${nextMult.toFixed(2)}x)`;
+      crossyStepBtn.disabled = false;
+    }
+
+    // После 1-й линии дороги (currentStep >= 1) появляется кнопка «Забрать»
+    if (currentStep >= 1) {
+      const payout = Math.round(activeBet * curMult);
+      crossyCashoutBtn.textContent = `Забрать ${payout} ⭐`;
+      crossyCashoutBtn.classList.remove('hidden');
+      crossyCashoutBtn.disabled = inCooldown;
+    } else {
+      crossyCashoutBtn.classList.add('hidden');
+      crossyCashoutBtn.disabled = true;
+    }
+  }
+
+  function triggerStepCooldown(ms = STEP_COOLDOWN_MS) {
+    if (cooldownTimerId) clearInterval(cooldownTimerId);
+    const start = Date.now();
+    stepLockedUntil = start + ms;
+    crossyCooldownFill.style.width = '100%';
+    updateCrossyControls();
+
+    cooldownTimerId = setInterval(() => {
+      const now = Date.now();
+      const left = Math.max(0, stepLockedUntil - now);
+      crossyCooldownFill.style.width = `${(left / ms) * 100}%`;
+      if (left <= 0) {
+        clearInterval(cooldownTimerId);
+        cooldownTimerId = null;
+        crossyCooldownFill.style.width = '0%';
+      }
+      updateCrossyControls();
+    }, 60);
+  }
+
+  // Точный расчёт шанса выживания для строгого 80% RTP на каждом шаге
+  function rollStepSurvival(nextStepIndex) {
+    const prevMult = nextStepIndex === 1 ? 1.00 : ROAD_MULTIPLIERS[nextStepIndex - 2];
+    const nextMult = ROAD_MULTIPLIERS[nextStepIndex - 1];
+    const survivalChance = Math.min(0.99, Math.max(0.001, (ROAD_STEP_RTP * prevMult) / nextMult));
+    return Math.random() < survivalChance;
+  }
+
+  function finishRoundWin(mult) {
+    const payout = Math.round(activeBet * mult);
+    applyBalance(currentBalance() + payout);
+    roundActive = false;
+    stepLockedUntil = 0;
+    if (cooldownTimerId) clearInterval(cooldownTimerId);
+    crossyCooldownFill.style.width = '0%';
+    setCrossyMsg(`Вы забрали ${payout} ⭐ (${mult.toFixed(2)}x)!`, 'win');
+    updateCrossyControls();
+  }
+
+  function finishRoundCrash(failedStep) {
+    const car = laneCars.find((c) => c.laneIndex === failedStep);
+    if (car) {
+      car.xPercent = 47;
+      car.el.style.left = '47%';
+      car.hitBoostUntil = performance.now() + 1800;
+    }
+
+    updatePlayerPosition(failedStep, true);
+    roundActive = false;
+    stepLockedUntil = 0;
+    if (cooldownTimerId) clearInterval(cooldownTimerId);
+    crossyCooldownFill.style.width = '0%';
+    setCrossyMsg(`Вас сбила машина на ${failedStep}-й полосе! Ставка ${activeBet} ⭐ сгорела`, 'lose');
+    updateCrossyControls();
+  }
+
+  function getCrossyBetVal() {
+    const val = Math.floor(Number(crossyBetInput.value));
+    return Number.isFinite(val) ? val : minBetValue;
+  }
+
+  crossyBetInput.addEventListener('change', () => {
+    if (getCrossyBetVal() < minBetValue) crossyBetInput.value = minBetValue;
+  });
+
+  crossyQuickBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (crossyBetInput.disabled) return;
+      let cur = Math.max(minBetValue, getCrossyBetVal());
+      if (btn.dataset.add) cur += Number(btn.dataset.add);
+      else if (btn.dataset.mult) cur *= Number(btn.dataset.mult);
+      else if (btn.dataset.max) cur = Math.max(minBetValue, currentBalance());
+      crossyBetInput.value = Math.max(minBetValue, Math.floor(cur));
+    });
+  });
+
+  crossyStepBtn.addEventListener('click', () => {
+    if (Date.now() < stepLockedUntil) return;
+
+    // Старт нового раунда со списанием ставки
+    if (!roundActive) {
+      const bet = getCrossyBetVal();
+      if (bet < minBetValue) {
+        crossyBetInput.value = minBetValue;
+        setCrossyMsg(`Минимальная ставка — ${minBetValue} ⭐`, 'warn');
+        return;
+      }
+      if (bet > currentBalance()) {
+        setCrossyMsg('Недостаточно звёзд на балансе', 'warn');
+        return;
+      }
+
+      applyBalance(currentBalance() - bet);
+      activeBet = bet;
+      currentStep = 0;
+      roundActive = true;
+      updatePlayerPosition(0, false);
+    }
+
+    const nextStep = currentStep + 1;
+    const survived = rollStepSurvival(nextStep);
+
+    if (!survived) {
+      finishRoundCrash(nextStep);
+      return;
+    }
+
+    currentStep = nextStep;
+    const reachedMult = ROAD_MULTIPLIERS[currentStep - 1];
+    updatePlayerPosition(currentStep, false);
+
+    // Если дошли до 10-й полосы (100.00x) — автоматическая выплата
+    if (currentStep >= ROAD_MULTIPLIERS.length) {
+      finishRoundWin(reachedMult);
+      return;
+    }
+
+    const payout = Math.round(activeBet * reachedMult);
+    setCrossyMsg(`Полоса ${currentStep} (${reachedMult.toFixed(2)}x)! Можно забрать ${payout} ⭐ или идти дальше`, 'win');
+    triggerStepCooldown(STEP_COOLDOWN_MS);
+  });
+
+  crossyCashoutBtn.addEventListener('click', () => {
+    if (!roundActive || currentStep < 1 || Date.now() < stepLockedUntil) return;
+    const mult = ROAD_MULTIPLIERS[currentStep - 1];
+    finishRoundWin(mult);
+  });
+
+  function openCrossyGame() {
+    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
+    document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
+    crossyScreen.classList.remove('hidden');
+    if (crossyLanesContainer.children.length === 0) buildRoadLanes();
+    if (!roundActive) updatePlayerPosition(0, false);
+    updateCrossyControls();
+    startTrafficLoop();
+  }
+
+  bannerCard.addEventListener('click', openCrossyGame);
+  bannerCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openCrossyGame();
+    }
+  });
+
+  backFromCrossyBtn.addEventListener('click', () => {
+    if (roundActive) return;
+    stopTrafficLoop();
+    crossyScreen.classList.add('hidden');
+    if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
+  });
+})();
+</script>
 </body>
 </html>
