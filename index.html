@@ -4071,6 +4071,28 @@
       color: #94a3b8;
       margin-top: 3px;
     }
+    .eternity-mode-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .eternity-mode-btn {
+      background: #0d1118;
+      border: 1px solid #252f42;
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .eternity-mode-btn.active {
+      background: rgba(255, 208, 0, 0.18);
+      border-color: #ffd000;
+      color: #ffd000;
+    }
     .eternity-stats-cards {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -4121,22 +4143,26 @@
   `;
   document.head.appendChild(styleEl);
 
-  const STORAGE_KEY = 'eternityUpGameStats_v1';
-  const counters = (() => {
+  const STORAGE_KEY = 'eternityUpGameStats_v2';
+  const ALLOWED_MODES = [1, 2, 3, 4];
+
+  const state = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const mode = ALLOWED_MODES.includes(Number(saved.caseMode)) ? Number(saved.caseMode) : 1;
       return {
+        caseMode: mode,
         casesOpened: Number(saved.casesOpened) || 0,
         upgradesPlayed: Number(saved.upgradesPlayed) || 0
       };
     } catch (_) {
-      return { casesOpened: 0, upgradesPlayed: 0 };
+      return { caseMode: 1, casesOpened: 0, upgradesPlayed: 0 };
     }
   })();
 
-  function saveCounters() {
+  function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(counters));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {}
   }
 
@@ -4145,7 +4171,7 @@
     document.querySelector('.square-cards-grid');
   const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
 
-  // Карточка новой игры «Статистика EternityUP»
+  // Карточка игры «Статистика EternityUP»
   const statsGameCard = document.createElement('div');
   statsGameCard.className = 'upgrader-banner-card eternity-stats-banner';
   statsGameCard.id = 'openEternityStatsBanner';
@@ -4156,7 +4182,7 @@
     <div class="banner-media">
       <div class="banner-default-art">
         <div class="banner-art-ring">📊</div>
-        <span class="banner-pill">Все игроки</span>
+        <span class="banner-pill">1x • 2x • 3x • 4x</span>
       </div>
     </div>
     <div class="banner-footer">
@@ -4180,7 +4206,7 @@
         <div class="hud-stats-group">
           <div class="hud-chip">
             <span class="hud-chip-label">Режим</span>
-            <span class="hud-chip-val chance-accent">Статистика EternityUP</span>
+            <span class="hud-chip-val chance-accent" id="eternityActiveModeChip">${state.caseMode}x</span>
           </div>
         </div>
       </div>
@@ -4188,7 +4214,14 @@
       <div class="eternity-stats-panel">
         <div class="eternity-stats-header">
           <div class="eternity-stats-heading">Статистика EternityUP</div>
-          <div class="eternity-stats-sub">Общие показатели всех игроков</div>
+          <div class="eternity-stats-sub">Режимы открытия кейсов: 1x, 2x, 3x, 4x</div>
+        </div>
+
+        <div class="eternity-mode-bar" id="eternityModeBar">
+          <button type="button" class="eternity-mode-btn${state.caseMode === 1 ? ' active' : ''}" data-mode="1">1x</button>
+          <button type="button" class="eternity-mode-btn${state.caseMode === 2 ? ' active' : ''}" data-mode="2">2x</button>
+          <button type="button" class="eternity-mode-btn${state.caseMode === 3 ? ' active' : ''}" data-mode="3">3x</button>
+          <button type="button" class="eternity-mode-btn${state.caseMode === 4 ? ' active' : ''}" data-mode="4">4x</button>
         </div>
 
         <div class="eternity-stats-cards">
@@ -4212,17 +4245,66 @@
 
   const casesCountEl = document.getElementById('eternityCasesCount');
   const upgradesCountEl = document.getElementById('eternityUpgradesCount');
+  const activeModeChipEl = document.getElementById('eternityActiveModeChip');
+  const modeButtons = document.querySelectorAll('#eternityModeBar .eternity-mode-btn');
   const backBtn = document.getElementById('backFromEternityStatsBtn');
   const refreshBtn = document.getElementById('refreshEternityStatsBtn');
 
-  function renderCounters() {
+  function setCaseMode(nextMode) {
+    const parsed = Number(nextMode);
+    if (!ALLOWED_MODES.includes(parsed)) return;
+    state.caseMode = parsed;
+    saveState();
+
+    // Синхронизируем выбранный режим с кнопками выбора количества на странице, если они есть (1, 2, 3, 4)
+    document.querySelectorAll('.count-btn').forEach((btn) => {
+      const val = parseInt(String(btn.textContent || '').replace(/[^\d]/g, ''), 10);
+      if (ALLOWED_MODES.includes(val)) {
+        const isMatch = val === parsed;
+        btn.classList.toggle('active', isMatch);
+        if (isMatch) btn.click();
+      }
+    });
+
+    renderView();
+  }
+
+  function renderView() {
     if (casesCountEl) {
-      casesCountEl.textContent = Number(counters.casesOpened || 0).toLocaleString('ru-RU');
+      casesCountEl.textContent = Number(state.casesOpened || 0).toLocaleString('ru-RU');
     }
     if (upgradesCountEl) {
-      upgradesCountEl.textContent = Number(counters.upgradesPlayed || 0).toLocaleString('ru-RU');
+      upgradesCountEl.textContent = Number(state.upgradesPlayed || 0).toLocaleString('ru-RU');
     }
+    if (activeModeChipEl) {
+      activeModeChipEl.textContent = `${state.caseMode}x`;
+    }
+    modeButtons.forEach((btn) => {
+      const m = Number(btn.dataset.mode);
+      btn.classList.toggle('active', m === state.caseMode);
+    });
   }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCaseMode(btn.dataset.mode);
+    });
+  });
+
+  // Синхронизация режима при клике по внешним кнопкам выбора режима 1 / 2 / 3 / 4
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const countBtn = target.closest('.count-btn');
+    if (countBtn && !countBtn.closest('#eternityModeBar')) {
+      const val = parseInt(String(countBtn.textContent || '').replace(/[^\d]/g, ''), 10);
+      if (ALLOWED_MODES.includes(val) && state.caseMode !== val) {
+        state.caseMode = val;
+        saveState();
+        renderView();
+      }
+    }
+  });
 
   let globalDocRef = null;
 
@@ -4231,11 +4313,11 @@
     globalDocRef.get().then((snap) => {
       if (!snap || !snap.exists) return;
       const data = snap.data() || {};
-      if (typeof data.casesOpened === 'number') counters.casesOpened = data.casesOpened;
-      if (typeof data.upgradesPlayed === 'number') counters.upgradesPlayed = data.upgradesPlayed;
-      else if (typeof data.upgrades === 'number') counters.upgradesPlayed = data.upgrades;
-      saveCounters();
-      renderCounters();
+      if (typeof data.casesOpened === 'number') state.casesOpened = data.casesOpened;
+      if (typeof data.upgradesPlayed === 'number') state.upgradesPlayed = data.upgradesPlayed;
+      else if (typeof data.upgrades === 'number') state.upgradesPlayed = data.upgrades;
+      saveState();
+      renderView();
     }).catch(() => {});
   }
 
@@ -4254,20 +4336,21 @@
         globalDocRef.onSnapshot((snap) => {
           if (!snap || !snap.exists) return;
           const data = snap.data() || {};
-          if (typeof data.casesOpened === 'number') counters.casesOpened = data.casesOpened;
-          if (typeof data.upgradesPlayed === 'number') counters.upgradesPlayed = data.upgradesPlayed;
-          else if (typeof data.upgrades === 'number') counters.upgradesPlayed = data.upgrades;
-          saveCounters();
-          renderCounters();
+          if (typeof data.casesOpened === 'number') state.casesOpened = data.casesOpened;
+          if (typeof data.upgradesPlayed === 'number') state.upgradesPlayed = data.upgradesPlayed;
+          else if (typeof data.upgrades === 'number') state.upgradesPlayed = data.upgrades;
+          saveState();
+          renderView();
         });
       }
     } catch (_) {}
   }
 
-  function incrementCounter(field, amount = 1) {
-    counters[field] = Math.max(0, (Number(counters[field]) || 0) + amount);
-    saveCounters();
-    renderCounters();
+  function incrementCounter(field, amount) {
+    const safeAmount = Math.max(1, Math.floor(Number(amount) || 1));
+    state[field] = Math.max(0, (Number(state[field]) || 0) + safeAmount);
+    saveState();
+    renderView();
 
     if (
       globalDocRef &&
@@ -4276,9 +4359,24 @@
       window.firebase.firestore.FieldValue
     ) {
       globalDocRef
-        .set({ [field]: window.firebase.firestore.FieldValue.increment(amount) }, { merge: true })
+        .set({ [field]: window.firebase.firestore.FieldValue.increment(safeAmount) }, { merge: true })
         .catch(() => {});
     }
+  }
+
+  let lastCaseTs = 0;
+
+  function resolveCurrentCaseMultiplier(btn) {
+    const scope = btn.closest('.case-showcase-card, #caseScreen, .screen-view') || document;
+    const activeExternalCount = scope.querySelector('.count-btn.active');
+    if (activeExternalCount) {
+      const parsed = parseInt(String(activeExternalCount.textContent || '').replace(/[^\d]/g, ''), 10);
+      if (ALLOWED_MODES.includes(parsed)) {
+        state.caseMode = parsed;
+        saveState();
+      }
+    }
+    return state.caseMode;
   }
 
   document.addEventListener('click', (e) => {
@@ -4289,22 +4387,26 @@
     if (
       btn.id === 'openEternityStatsBanner' ||
       btn.id === 'backFromEternityStatsBtn' ||
-      btn.id === 'refreshEternityStatsBtn'
+      btn.id === 'refreshEternityStatsBtn' ||
+      btn.closest('#eternityModeBar')
     ) {
       return;
     }
 
     const id = (btn.id || '').toLowerCase();
-    const text = (btn.textContent || '').toLowerCase();
+    const text = (btn.textContent || '').trim().toLowerCase();
 
-    if (id.includes('case') && (id.includes('open') || text.includes('открыть'))) {
-      const activeCount = document.querySelector('.count-btn.active');
-      const qty = activeCount ? Math.max(1, parseInt(activeCount.textContent, 10) || 1) : 1;
-      incrementCounter('casesOpened', qty);
+    if (id === 'opencasebtn' || id.includes('opencase') || text.startsWith('открыть кейс')) {
+      const now = Date.now();
+      if (now - lastCaseTs < 300) return;
+      lastCaseTs = now;
+
+      const mult = resolveCurrentCaseMultiplier(btn);
+      incrementCounter('casesOpened', mult);
       return;
     }
 
-    if (id.includes('upgrade') || id.includes('upg') || text.includes('апгрейд')) {
+    if (id === 'upgradebtn' || id.includes('upgrade') || text.startsWith('апгрейд')) {
       incrementCounter('upgradesPlayed', 1);
     }
   }, true);
@@ -4314,7 +4416,7 @@
     document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
     statsGameScreen.classList.remove('hidden');
     syncFromFirestoreOnce();
-    renderCounters();
+    renderView();
   }
 
   statsGameCard.addEventListener('click', openStatsScreen);
@@ -4332,11 +4434,11 @@
 
   refreshBtn.addEventListener('click', () => {
     syncFromFirestoreOnce();
-    renderCounters();
+    renderView();
   });
 
   setTimeout(bindFirestore, 600);
-  renderCounters();
+  renderView();
 })();
 </script>
 </body>
