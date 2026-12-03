@@ -1,0 +1,489 @@
+const INITIAL_BALANCE = 100;
+const FARM_CASE_IMAGE = './farm-case.png';
+const UPGRADER_BANNER_IMAGE = '';
+const REGISTRATION_PAGE = './Регистрация.html';
+const CLOUD_DB_URL = 'https://upgrader-c2ec2-default-rtdb.firebaseio.com';
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const tgVersion = tg && tg.version ? String(tg.version) : '6.0';
+const supportsCloudStorage = Boolean(
+  tg &&
+  tg.CloudStorage &&
+  typeof tg.CloudStorage.getItem === 'function' &&
+  typeof tg.CloudStorage.setItem === 'function' &&
+  parseFloat(tgVersion) >= 6.9
+);
+
+if (tg) {
+  try { tg.ready(); } catch (e) {}
+  try { tg.expand(); } catch (e) {}
+}
+
+function readLocal(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeLocal(key, val) {
+  try {
+    localStorage.setItem(key, val);
+  } catch (e) {}
+}
+
+function parseNonNegInt(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function formatTgUserProfile(tgUserData) {
+  if (!tgUserData || !tgUserData.id) return null;
+  const fullName = [tgUserData.first_name, tgUserData.last_name].filter(Boolean).join(' ').trim();
+  const rawNick = tgUserData.username ? `@${tgUserData.username}` : (fullName || `id_${tgUserData.id}`);
+  const letterSource = (tgUserData.first_name || tgUserData.username || 'т').trim();
+  return {
+    scopeKey: `tg_${tgUserData.id}`,
+    tgId: String(tgUserData.id),
+    nick: rawNick.toLowerCase(),
+    isBound: true,
+    letter: (letterSource.charAt(0) || 'Т').toUpperCase(),
+    photoUrl: tgUserData.photo_url || ''
+  };
+}
+
+function getTelegramMiniAppUser() {
+  const candidates = [
+    tg && tg.initDataUnsafe && tg.initDataUnsafe.user,
+    window.parent && window.parent.Telegram && window.parent.Telegram.WebApp &&
+      window.parent.Telegram.WebApp.initDataUnsafe && window.parent.Telegram.WebApp.initDataUnsafe.user
+  ];
+
+  for (const u of candidates) {
+    if (u && u.id) return u;
+  }
+
+  const rawInit = (tg && tg.initData) || '';
+  if (rawInit) {
+    try {
+      const params = new URLSearchParams(rawInit);
+      const rawUser = params.get('user');
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        if (parsed && parsed.id) return parsed;
+      }
+    } catch (e) {}
+  }
+
+  return null;
+}
+
+function getSavedBrowserTgUser() {
+  try {
+    const raw = readLocal('eternityup_bound_tg_user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.id ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function resolveInitialProfile() {
+  const miniAppUser = getTelegramMiniAppUser();
+  if (miniAppUser) {
+    writeLocal('eternityup_bound_tg_user', JSON.stringify(miniAppUser));
+    return formatTgUserProfile(miniAppUser);
+  }
+
+  const savedUser = getSavedBrowserTgUser();
+  if (savedUser) {
+    return formatTgUserProfile(savedUser);
+  }
+
+  return null;
+}
+
+let profile = resolveInitialProfile();
+
+function requireBoundProfile() {
+  if (profile && profile.isBound) return true;
+  if (REGISTRATION_PAGE) {
+    window.location.href = REGISTRATION_PAGE;
+  }
+  return false;
+}
+
+function getBalanceKey() {
+  return `eternityup_${profile.scopeKey}_balance`;
+}
+
+function getInventoryKey() {
+  return `eternityup_${profile.scopeKey}_inventory`;
+}
+
+const gamesTabScreen = document.getElementById('gamesTabScreen');
+const casesTabScreen = document.getElementById('casesTabScreen');
+const casesScreen = document.getElementById('casesScreen');
+const upgraderScreen = document.getElementById('upgraderScreen');
+const rocketScreen = document.getElementById('rocketScreen');
+
+const bottomTabGamesBtn = document.getElementById('bottomTabGamesBtn');
+const bottomTabCasesBtn = document.getElementById('bottomTabCasesBtn');
+
+const openUpgraderBanner = document.getElementById('openUpgraderBanner');
+const openRocketBanner = document.getElementById('openRocketBanner');
+const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
+const upgraderBannerImg = document.getElementById('upgraderBannerImg');
+const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
+const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
+const lobbyCaseDefaultArt = document.getElementById('lobbyCaseDefaultArt');
+
+const totalBalanceEl = document.getElementById('totalBalance');
+const giftsGridEl = document.getElementById('giftsGrid');
+const invCountBadge = document.getElementById('invCountBadge');
+const syncStatusEl = document.getElementById('syncStatus');
+
+const userAvatarImg = document.getElementById('userAvatarImg');
+const userAvatarFallback = document.getElementById('userAvatarFallback');
+const userNickLabel = document.getElementById('userNickLabel');
+
+const inventoryModal = document.getElementById('inventoryModal');
+const openInventoryBtn = document.getElementById('openInventoryBtn');
+const closeInventoryBtn = document.getElementById('closeInventoryBtn');
+const doneInventoryBtn = document.getElementById('doneInventoryBtn');
+
+const depositModal = document.getElementById('depositModal');
+const openDepositBtn = document.getElementById('openDepositBtn');
+const closeDepositBtn = document.getElementById('closeDepositBtn');
+const closeDepositDoneBtn = document.getElementById('closeDepositDoneBtn');
+
+let balance = 0;
+let inventory = [];
+
+function loadLocalBalance() {
+  if (!profile) return INITIAL_BALANCE;
+  const parsed = parseNonNegInt(readLocal(getBalanceKey()));
+  return parsed !== null ? parsed : INITIAL_BALANCE;
+}
+
+function loadLocalInventory() {
+  if (!profile) return [];
+  try {
+    const raw = readLocal(getInventoryKey());
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function renderBalanceTexts() {
+  if (totalBalanceEl) {
+    totalBalanceEl.textContent = `${balance} ⭐`;
+  }
+}
+
+function setSyncStatus(text, color = '#64748b') {
+  if (syncStatusEl) {
+    syncStatusEl.textContent = text;
+    syncStatusEl.style.color = color;
+  }
+}
+
+function getCleanFirebaseBaseUrl() {
+  return (CLOUD_DB_URL || '').trim().replace(/\/+$/, '');
+}
+
+async function savePlayerState(bal, inv) {
+  if (!profile) return;
+  const cleanBal = Math.max(0, Math.floor(Number(bal) || 0));
+  const cleanInv = Array.isArray(inv) ? inv : [];
+
+  writeLocal(getBalanceKey(), String(cleanBal));
+  writeLocal(getInventoryKey(), JSON.stringify(cleanInv));
+
+  if (supportsCloudStorage) {
+    try {
+      tg.CloudStorage.setItem(getBalanceKey(), String(cleanBal));
+      tg.CloudStorage.setItem(getInventoryKey(), JSON.stringify(cleanInv));
+    } catch (e) {}
+  }
+
+  const baseUrl = getCleanFirebaseBaseUrl();
+  if (baseUrl) {
+    try {
+      const resp = await fetch(`${baseUrl}/users/${encodeURIComponent(profile.scopeKey)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tgId: profile.tgId,
+          nick: profile.nick,
+          photoUrl: profile.photoUrl || '',
+          balance: cleanBal,
+          inventory: cleanInv,
+          updatedAt: Date.now()
+        })
+      });
+      if (resp.ok) {
+        setSyncStatus('Профиль TG сохранён в Firebase', '#22c55e');
+      } else {
+        setSyncStatus(`Firebase ошибка ${resp.status}`, '#f97316');
+      }
+    } catch (e) {
+      setSyncStatus('Нет связи с Firebase', '#f97316');
+    }
+  }
+}
+
+function setAndSaveBalance(newBalance) {
+  balance = Math.max(0, Math.floor(Number(newBalance) || 0));
+  renderBalanceTexts();
+  savePlayerState(balance, inventory);
+}
+
+function convertGiftToBalance(itemId) {
+  const idx = inventory.findIndex((item) => item.id === itemId);
+  if (idx === -1) return;
+
+  const [gift] = inventory.splice(idx, 1);
+  balance += Number(gift.price) || 0;
+  savePlayerState(balance, inventory);
+  renderBalanceTexts();
+  renderInventoryUIOnly();
+}
+
+function renderInventoryUIOnly() {
+  if (invCountBadge) invCountBadge.textContent = inventory.length;
+  if (!giftsGridEl) return;
+
+  giftsGridEl.innerHTML = '';
+
+  if (inventory.length === 0) {
+    giftsGridEl.innerHTML = '<div style="grid-column: 1 / -1; color: #8a94a6; font-size: 13px; text-align: center; padding: 14px;">Инвентарь подарков пуст</div>';
+    return;
+  }
+
+  inventory.forEach((gift) => {
+    const card = document.createElement('div');
+    card.className = 'gift-item';
+    card.style.cursor = 'default';
+
+    const price = Number(gift.price) || 0;
+    card.innerHTML = `
+      <div>
+        <span class="gift-emoji">${gift.emoji || '🎁'}</span>
+        <div class="gift-name">${gift.name}</div>
+      </div>
+      <button type="button" class="convert-btn" data-id="${gift.id}">+${price} ⭐</button>
+    `;
+
+    card.querySelector('.convert-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      convertGiftToBalance(gift.id);
+    });
+
+    giftsGridEl.appendChild(card);
+  });
+}
+
+function initProfileUI() {
+  if (!profile) {
+    if (userNickLabel) userNickLabel.textContent = 'tg';
+    if (userAvatarFallback) {
+      userAvatarFallback.textContent = 'Т';
+      userAvatarFallback.style.display = 'inline';
+    }
+    if (userAvatarImg) userAvatarImg.style.display = 'none';
+    return;
+  }
+
+  if (userNickLabel) userNickLabel.textContent = profile.nick.toLowerCase();
+  if (userAvatarFallback) userAvatarFallback.textContent = profile.letter;
+
+  if (profile.photoUrl && userAvatarImg) {
+    userAvatarImg.src = profile.photoUrl;
+    userAvatarImg.onload = () => {
+      userAvatarImg.style.display = 'block';
+      if (userAvatarFallback) userAvatarFallback.style.display = 'none';
+    };
+    userAvatarImg.onerror = () => {
+      userAvatarImg.style.display = 'none';
+      if (userAvatarFallback) userAvatarFallback.style.display = 'inline';
+    };
+  } else {
+    if (userAvatarImg) userAvatarImg.style.display = 'none';
+    if (userAvatarFallback) userAvatarFallback.style.display = 'inline';
+  }
+}
+
+function initHomeMedia() {
+  const customSrc = (UPGRADER_BANNER_IMAGE || '').trim();
+  if (customSrc && upgraderBannerImg && upgraderDefaultArt) {
+    upgraderBannerImg.src = customSrc;
+    upgraderBannerImg.onload = () => {
+      upgraderBannerImg.style.display = 'block';
+      upgraderDefaultArt.style.display = 'none';
+    };
+    upgraderBannerImg.onerror = () => {
+      upgraderBannerImg.style.display = 'none';
+      upgraderDefaultArt.style.display = 'flex';
+    };
+  }
+
+  const caseSrc = (FARM_CASE_IMAGE || '').trim();
+  if (caseSrc && lobbyCaseAvatarImg && lobbyCaseDefaultArt) {
+    lobbyCaseAvatarImg.src = caseSrc;
+    lobbyCaseAvatarImg.onload = () => {
+      lobbyCaseAvatarImg.style.display = 'block';
+      lobbyCaseDefaultArt.style.display = 'none';
+    };
+    lobbyCaseAvatarImg.onerror = () => {
+      lobbyCaseAvatarImg.style.display = 'none';
+      lobbyCaseDefaultArt.style.display = 'flex';
+    };
+  }
+}
+
+function setActiveBottomTab(tab) {
+  if (!bottomTabCasesBtn || !bottomTabGamesBtn) return;
+  if (tab === 'cases') {
+    bottomTabCasesBtn.classList.add('active');
+    bottomTabGamesBtn.classList.remove('active');
+  } else {
+    bottomTabGamesBtn.classList.add('active');
+    bottomTabCasesBtn.classList.remove('active');
+  }
+}
+
+function hideAllScreens() {
+  [gamesTabScreen, casesTabScreen, casesScreen, upgraderScreen, rocketScreen].forEach((el) => {
+    if (el) el.classList.add('hidden');
+  });
+}
+
+function showGamesTab() {
+  setActiveBottomTab('games');
+  hideAllScreens();
+  if (gamesTabScreen) gamesTabScreen.classList.remove('hidden');
+}
+
+function showCasesTab() {
+  setActiveBottomTab('cases');
+  hideAllScreens();
+  if (casesTabScreen) casesTabScreen.classList.remove('hidden');
+}
+
+function openHomeSubscreen(targetScreen, tabName = 'games') {
+  if (!requireBoundProfile()) return;
+  setActiveBottomTab(tabName);
+  hideAllScreens();
+  if (targetScreen) targetScreen.classList.remove('hidden');
+  window.dispatchEvent(new CustomEvent('eternityup:screen-change', { detail: { targetScreen, tabName } }));
+}
+
+if (bottomTabGamesBtn) bottomTabGamesBtn.addEventListener('click', showGamesTab);
+if (bottomTabCasesBtn) bottomTabCasesBtn.addEventListener('click', showCasesTab);
+
+if (openUpgraderBanner) {
+  openUpgraderBanner.addEventListener('click', () => openHomeSubscreen(upgraderScreen, 'games'));
+  openUpgraderBanner.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openHomeSubscreen(upgraderScreen, 'games');
+    }
+  });
+}
+
+if (openRocketBanner) {
+  openRocketBanner.addEventListener('click', () => openHomeSubscreen(rocketScreen, 'games'));
+  openRocketBanner.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openHomeSubscreen(rocketScreen, 'games');
+    }
+  });
+}
+
+if (openStarterCaseBanner) {
+  openStarterCaseBanner.addEventListener('click', () => openHomeSubscreen(casesScreen, 'cases'));
+  openStarterCaseBanner.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openHomeSubscreen(casesScreen, 'cases');
+    }
+  });
+}
+
+if (openInventoryBtn) {
+  openInventoryBtn.addEventListener('click', () => {
+    if (!requireBoundProfile()) return;
+    renderInventoryUIOnly();
+    if (inventoryModal) inventoryModal.classList.add('open');
+  });
+}
+
+[closeInventoryBtn, doneInventoryBtn].forEach((btn) => {
+  if (btn) btn.addEventListener('click', () => inventoryModal && inventoryModal.classList.remove('open'));
+});
+
+if (openDepositBtn) {
+  openDepositBtn.addEventListener('click', () => {
+    if (!requireBoundProfile()) return;
+    if (depositModal) depositModal.classList.add('open');
+  });
+}
+
+[closeDepositBtn, closeDepositDoneBtn].forEach((btn) => {
+  if (btn) btn.addEventListener('click', () => depositModal && depositModal.classList.remove('open'));
+});
+
+async function hydrateAndSyncProfile() {
+  if (!profile || !profile.isBound) {
+    setSyncStatus('Требуется привязка Telegram', '#f97316');
+    return;
+  }
+
+  const baseUrl = getCleanFirebaseBaseUrl();
+  if (baseUrl) {
+    try {
+      const res = await fetch(`${baseUrl}/users/${encodeURIComponent(profile.scopeKey)}.json`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          const dbBal = parseNonNegInt(data.balance);
+          if (dbBal !== null) {
+            balance = dbBal;
+            writeLocal(getBalanceKey(), String(balance));
+            renderBalanceTexts();
+          }
+          if (Array.isArray(data.inventory)) {
+            inventory = data.inventory;
+            writeLocal(getInventoryKey(), JSON.stringify(inventory));
+            renderInventoryUIOnly();
+          }
+          setSyncStatus('Профиль TG сохранён в Firebase', '#22c55e');
+          return;
+        }
+      } else {
+        setSyncStatus(`Firebase ошибка ${res.status}`, '#f97316');
+      }
+    } catch (e) {
+      setSyncStatus('Нет связи с Firebase', '#f97316');
+    }
+  }
+
+  await savePlayerState(balance, inventory);
+}
+
+balance = loadLocalBalance();
+inventory = loadLocalInventory();
+
+initHomeMedia();
+initProfileUI();
+renderBalanceTexts();
+renderInventoryUIOnly();
+hydrateAndSyncProfile();
