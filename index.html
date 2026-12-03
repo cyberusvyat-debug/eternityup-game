@@ -2091,7 +2091,7 @@
     const HOUSE_RTP_PERCENT = 85;
     const INITIAL_BALANCE = 100;
 
-    // Параметры игры «Ракета» (выгода создателя: ~12% преимущество дома, RTP 88%)
+    // Параметры общей игры «Ракета» (Crash)
     const ROCKET_BETTING_MS = 10000;
     const ROCKET_COOLDOWN_MS = 2400;
     const ROCKET_RTP_FACTOR = 0.88;
@@ -2633,11 +2633,12 @@
     let isSpinning = false;
     let isOpeningCase = false;
 
-    // Состояние игры «Ракета» (Crash) — только реальные игроки
+    // Состояние единой для всех игроков игры «Ракета» (Crash)
     let rocketPhase = 'IDLE'; // 'BETTING' | 'FLYING' | 'CRASHED' | 'IDLE'
+    let rocketRoundId = 0;
     let rocketTimerId = null;
     let rocketPollId = null;
-    let rocketPhaseStart = 0;
+    let rocketPhaseStartAt = 0;
     let rocketCrashPoint = 1.00;
     let rocketCurrentMult = 1.00;
     let rocketActiveBet = 0;
@@ -2646,6 +2647,7 @@
     let rocketCashoutMult = null;
     let rocketHistory = [1.42, 3.18, 1.00, 2.05, 5.60];
     let remoteRealPlayers = [];
+    let isAdvancingSharedRound = false;
 
     function hasActiveRocketStake() {
       return (rocketPhase === 'FLYING' && rocketActiveBet > 0 && !rocketCashedOut) ||
@@ -2727,6 +2729,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             scopeKey: profile.scopeKey,
+            roundId: rocketRoundId,
             nick: profile.nick.toLowerCase(),
             letter: profile.letter,
             photoUrl: profile.photoUrl || '',
@@ -2850,7 +2853,7 @@
         const pill = document.createElement('span');
         const cls = val < 1.3 ? 'low' : val >= 3 ? 'high' : 'mid';
         pill.className = `history-pill ${cls}`;
-        pill.textContent = `${val.toFixed(2)}x`;
+        pill.textContent = `${Number(val).toFixed(2)}x`;
         rocketHistoryStrip.appendChild(pill);
       });
     }
@@ -2929,97 +2932,170 @@
       }
     }
 
-    function enterRocketBettingPhase() {
-      rocketPhase = 'BETTING';
-      rocketPhaseStart = performance.now();
-      rocketCurrentMult = 1.00;
-      rocketCashedOut = false;
-      rocketCashoutMult = null;
+    function applySharedRoundState(roundObj) {
+      if (!roundObj || typeof roundObj !== 'object') return;
+      const nextRoundId = Number(roundObj.roundId) || 1;
+      const nextPhase = String(roundObj.phase || 'BETTING');
+      const nextStartAt = Number(roundObj.phaseStartAt) || Date.now();
+      const nextCrashPoint = Number(roundObj.crashPoint) || 1.00;
 
-      if (rocketQueuedBet > 0) {
-        rocketActiveBet = rocketQueuedBet;
-        rocketQueuedBet = 0;
-        setRocketMsg(`Ставка ${rocketActiveBet} ⭐ в игре! Ждём старт...`, 'win');
-      } else {
-        rocketActiveBet = 0;
-        setRocketMsg('У вас 10 секунд, чтобы поставить ставку', '');
+      if (Array.isArray(roundObj.history) && roundObj.history.length > 0) {
+        rocketHistory = roundObj.history.map((n) => Number(n)).filter((n) => Number.isFinite(n)).slice(0, 10);
+        renderRocketHistory();
       }
 
-      rocketCraft.textContent = '🚀';
-      rocketStageBadge.className = 'rocket-stage-badge';
-      rocketMainReadout.className = 'rocket-main-readout';
-      rocketCountdownBar.style.display = 'block';
-      rocketCountdownFill.style.width = '100%';
-      updateRocketLineAndPosition(0);
+      const roundChanged = nextRoundId !== rocketRoundId;
+      const phaseChanged = nextPhase !== rocketPhase;
+
+      rocketRoundId = nextRoundId;
+      rocketPhaseStartAt = nextStartAt;
+      rocketCrashPoint = nextCrashPoint;
+
+      if (roundChanged && nextPhase === 'BETTING') {
+        rocketCurrentMult = 1.00;
+        rocketCashedOut = false;
+        rocketCashoutMult = null;
+        if (rocketQueuedBet > 0) {
+          rocketActiveBet = rocketQueuedBet;
+          rocketQueuedBet = 0;
+          setRocketMsg(`Ставка ${rocketActiveBet} ⭐ в игре! Ждём старт...`, 'win');
+        } else {
+          rocketActiveBet = 0;
+          setRocketMsg('У вас 10 секунд, чтобы поставить ставку', '');
+        }
+        publishMyRocketBetState();
+      }
+
+      if (phaseChanged || roundChanged) {
+        rocketPhase = nextPhase;
+        if (nextPhase === 'BETTING') {
+          rocketCraft.textContent = '🚀';
+          rocketStageBadge.className = 'rocket-stage-badge';
+          rocketMainReadout.className = 'rocket-main-readout';
+          rocketCountdownBar.style.display = 'block';
+          rocketCountdownFill.style.width = '100%';
+          updateRocketLineAndPosition(0);
+        } else if (nextPhase === 'FLYING') {
+          rocketCountdownBar.style.display = 'none';
+          rocketStageBadge.textContent = 'Ракета в полёте • Жмите забрать!';
+          rocketStageBadge.className = 'rocket-stage-badge flying';
+          rocketMainReadout.textContent = '1.00x';
+          rocketMainReadout.className = 'rocket-main-readout flying';
+          if (rocketActiveBet > 0 && !rocketCashedOut) {
+            setRocketMsg('Ракета взлетела! Нажмите «Забрать» до конца топлива', '');
+          } else if (!rocketCashedOut) {
+            setRocketMsg('Ракета летит! Можно поставить на следующий раунд', '');
+          }
+        } else if (nextPhase === 'CRASHED') {
+          rocketCraft.textContent = '💥';
+          rocketStageBadge.textContent = 'Топливо закончилось!';
+          rocketStageBadge.className = 'rocket-stage-badge crashed';
+          rocketMainReadout.textContent = `${nextCrashPoint.toFixed(2)}x`;
+          rocketMainReadout.className = 'rocket-main-readout crashed';
+          if (rocketActiveBet > 0 && !rocketCashedOut) {
+            setRocketMsg(`Топливо кончилось на ${nextCrashPoint.toFixed(2)}x — ставка ${rocketActiveBet} ⭐ сгорела`, 'lose');
+          }
+          publishMyRocketBetState();
+          rocketActiveBet = 0;
+        }
+      }
+
       updateRocketControls();
       renderRocketPlayersTable();
-      publishMyRocketBetState();
     }
 
-    function enterRocketFlyingPhase() {
-      rocketPhase = 'FLYING';
-      rocketPhaseStart = performance.now();
-      rocketCrashPoint = generateHouseCrashPoint();
-      rocketCurrentMult = 1.00;
-
-      rocketCountdownBar.style.display = 'none';
-      rocketStageBadge.textContent = 'Ракета в полёте • Жмите забрать!';
-      rocketStageBadge.className = 'rocket-stage-badge flying';
-      rocketMainReadout.textContent = '1.00x';
-      rocketMainReadout.className = 'rocket-main-readout flying';
-      updateRocketLineAndPosition(0);
-
-      if (rocketActiveBet > 0) {
-        setRocketMsg('Ракета взлетела! Нажмите «Забрать» до конца топлива', '');
-      } else {
-        setRocketMsg('Ракета летит! Можно поставить на следующий раунд', '');
+    async function writeSharedRound(nextState) {
+      const baseUrl = getCleanFirebaseBaseUrl();
+      if (!baseUrl) {
+        applySharedRoundState(nextState);
+        return;
       }
-
-      updateRocketControls();
-      renderRocketPlayersTable();
-
-      if (rocketCrashPoint <= 1.00) {
-        triggerRocketCrash(1.00);
-      }
+      try {
+        await fetch(`${baseUrl}/rocket/round.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextState)
+        });
+      } catch (e) {}
+      applySharedRoundState(nextState);
     }
 
-    function triggerRocketCrash(finalCrashMult) {
-      rocketPhase = 'CRASHED';
-      rocketPhaseStart = performance.now();
-      rocketCurrentMult = finalCrashMult;
-
-      rocketCraft.textContent = '💥';
-      rocketStageBadge.textContent = 'Топливо закончилось!';
-      rocketStageBadge.className = 'rocket-stage-badge crashed';
-      rocketMainReadout.textContent = `${finalCrashMult.toFixed(2)}x`;
-      rocketMainReadout.className = 'rocket-main-readout crashed';
-
-      rocketHistory.unshift(finalCrashMult);
-      if (rocketHistory.length > 10) rocketHistory.pop();
-      renderRocketHistory();
-
-      if (rocketActiveBet > 0 && !rocketCashedOut) {
-        setRocketMsg(`Топливо кончилось на ${finalCrashMult.toFixed(2)}x — ставка ${rocketActiveBet} ⭐ сгорела`, 'lose');
+    async function syncSharedRoundFromFirebase() {
+      const baseUrl = getCleanFirebaseBaseUrl();
+      if (!baseUrl) {
+        if (rocketPhase === 'IDLE') {
+          await writeSharedRound({
+            roundId: 1,
+            phase: 'BETTING',
+            phaseStartAt: Date.now(),
+            crashPoint: 1.00,
+            history: rocketHistory
+          });
+        }
+        return;
       }
 
-      publishMyRocketBetState();
-      rocketActiveBet = 0;
-      updateRocketControls();
-      renderRocketPlayersTable();
+      try {
+        const res = await fetch(`${baseUrl}/rocket/round.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') {
+          await writeSharedRound({
+            roundId: 1,
+            phase: 'BETTING',
+            phaseStartAt: Date.now(),
+            crashPoint: 1.00,
+            history: rocketHistory
+          });
+          return;
+        }
+        applySharedRoundState(data);
+      } catch (e) {}
+    }
+
+    async function advanceSharedRoundIfNeeded(nowMs) {
+      if (isAdvancingSharedRound) return;
+      const elapsedMs = Math.max(0, nowMs - rocketPhaseStartAt);
+
+      if (rocketPhase === 'BETTING' && elapsedMs >= ROCKET_BETTING_MS) {
+        isAdvancingSharedRound = true;
+        const nextCrash = generateHouseCrashPoint();
+        await writeSharedRound({
+          roundId: rocketRoundId,
+          phase: 'FLYING',
+          phaseStartAt: nowMs,
+          crashPoint: nextCrash,
+          history: rocketHistory
+        });
+        isAdvancingSharedRound = false;
+      } else if (rocketPhase === 'CRASHED' && elapsedMs >= ROCKET_COOLDOWN_MS) {
+        isAdvancingSharedRound = true;
+        await writeSharedRound({
+          roundId: rocketRoundId + 1,
+          phase: 'BETTING',
+          phaseStartAt: nowMs,
+          crashPoint: 1.00,
+          history: rocketHistory
+        });
+        isAdvancingSharedRound = false;
+      }
     }
 
     function startRocketLoop() {
       if (rocketTimerId) clearInterval(rocketTimerId);
       if (rocketPollId) clearInterval(rocketPollId);
       renderRocketHistory();
-      enterRocketBettingPhase();
+      syncSharedRoundFromFirebase();
       fetchRealRocketPlayers();
 
-      rocketPollId = setInterval(fetchRealRocketPlayers, 2000);
+      rocketPollId = setInterval(() => {
+        syncSharedRoundFromFirebase();
+        fetchRealRocketPlayers();
+      }, 1200);
 
       rocketTimerId = setInterval(() => {
-        const now = performance.now();
-        const elapsedMs = now - rocketPhaseStart;
+        const now = Date.now();
+        const elapsedMs = Math.max(0, now - rocketPhaseStartAt);
 
         if (rocketPhase === 'BETTING') {
           const leftMs = Math.max(0, ROCKET_BETTING_MS - elapsedMs);
@@ -3029,14 +3105,41 @@
           rocketCountdownFill.style.width = `${(leftMs / ROCKET_BETTING_MS) * 100}%`;
 
           if (leftMs <= 0) {
-            enterRocketFlyingPhase();
+            advanceSharedRoundIfNeeded(now);
           }
         } else if (rocketPhase === 'FLYING') {
           const elapsedSec = elapsedMs / 1000;
           const nextMult = computeRocketMultiplier(elapsedSec);
 
           if (nextMult >= rocketCrashPoint) {
-            triggerRocketCrash(rocketCrashPoint);
+            const finalCrash = rocketCrashPoint;
+            const updatedHistory = [finalCrash, ...rocketHistory.filter((_, idx) => idx < 9)].slice(0, 10);
+            rocketHistory = updatedHistory;
+            renderRocketHistory();
+
+            rocketPhase = 'CRASHED';
+            rocketPhaseStartAt = now;
+            rocketCurrentMult = finalCrash;
+            rocketCraft.textContent = '💥';
+            rocketStageBadge.textContent = 'Топливо закончилось!';
+            rocketStageBadge.className = 'rocket-stage-badge crashed';
+            rocketMainReadout.textContent = `${finalCrash.toFixed(2)}x`;
+            rocketMainReadout.className = 'rocket-main-readout crashed';
+            if (rocketActiveBet > 0 && !rocketCashedOut) {
+              setRocketMsg(`Топливо кончилось на ${finalCrash.toFixed(2)}x — ставка ${rocketActiveBet} ⭐ сгорела`, 'lose');
+            }
+            publishMyRocketBetState();
+            rocketActiveBet = 0;
+            updateRocketControls();
+            renderRocketPlayersTable();
+
+            writeSharedRound({
+              roundId: rocketRoundId,
+              phase: 'CRASHED',
+              phaseStartAt: now,
+              crashPoint: finalCrash,
+              history: updatedHistory
+            });
             return;
           }
 
@@ -3051,7 +3154,7 @@
           }
         } else if (rocketPhase === 'CRASHED') {
           if (elapsedMs >= ROCKET_COOLDOWN_MS) {
-            enterRocketBettingPhase();
+            advanceSharedRoundIfNeeded(now);
           }
         }
       }, 50);
