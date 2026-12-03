@@ -4032,11 +4032,13 @@
 </script>
 <script>
 (function () {
-  // 10 полос дороги: множители от 1.10x до 100.00x, RTP 80%
+  // 10 полос дороги: множители от 1.10x до 100.00x
   const ROAD_MULTIPLIERS = [1.10, 1.70, 2.65, 4.15, 6.55, 10.50, 17.00, 28.50, 51.00, 100.00];
   const ROAD_STEP_RTP = 0.80;
-  const STEP_COOLDOWN_MS = 1400; // Задержка перед следующим шагом (1.4 сек)
-  const PLAYER_X = 50; // Игрок стоит по центру дороги (50%)
+  const STEP_COOLDOWN_MS = 1400; // Задержка перед следующим шагом
+  const CROSS_DURATION_MS = 320; // Время пробежки через одну полосу
+  const PLAYER_X = 50; // Центр персонажа по горизонтали (%)
+  const HIT_HALF_WIDTH = 9.5; // Полуширина зоны столкновения с машиной (%)
 
   const styleEl = document.createElement('style');
   styleEl.textContent = `
@@ -4150,6 +4152,10 @@
       pointer-events: none;
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
       will-change: left;
+    }
+    .crossy-car.killer-car {
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.95));
+      z-index: 6;
     }
     .crossy-player {
       position: absolute;
@@ -4380,7 +4386,8 @@
   let lastTrafficTs = 0;
 
   let roundActive = false;
-  let isCrossingLane = false;
+  let crossingLaneNum = 0; // Номер полосы, которую игрок прямо сейчас перебегает (0 = не бежит)
+  let crossingEndAt = 0;
   let currentStep = 0;
   let activeBet = 0;
   let stepLockedUntil = 0;
@@ -4389,6 +4396,10 @@
   function setCrossyMsg(text, type = '') {
     crossyStatusMsg.textContent = text;
     crossyStatusMsg.className = `crossy-status-msg ${type}`;
+  }
+
+  function clearKillerMarks() {
+    laneCars.forEach((c) => c.el.classList.remove('killer-car'));
   }
 
   function getLaneSurvivalChance(stepIndex) {
@@ -4413,20 +4424,22 @@
       badge.textContent = `${laneNum} • ${mult.toFixed(2)}x`;
       lane.appendChild(badge);
 
-      // На каждой полосе едет по 2 машины на расстоянии, чтобы поток был плотным и реалистичным
-      const carsInLane = 2;
-      for (let c = 0; c < carsInLane; c++) {
+      // На каждой полосе 2 машины, скорость растёт с номером полосы
+      const baseSpeed = 42 + idx * 7.5;
+      for (let c = 0; c < 2; c++) {
+        const icon = CAR_ICONS[(idx + c) % CAR_ICONS.length];
         const carEl = document.createElement('span');
         carEl.className = 'crossy-car';
-        carEl.textContent = CAR_ICONS[(idx + c) % CAR_ICONS.length];
+        carEl.textContent = icon;
         if (dir === 1) carEl.style.transform = 'translateY(-50%) scaleX(-1)';
         lane.appendChild(carEl);
 
         laneCars.push({
           laneIndex: laneNum,
+          icon,
           el: carEl,
-          xPercent: ((c * 55 + Math.random() * 20) % 120) - 10,
-          speed: (34 + idx * 5.2) * dir
+          xPercent: c === 0 ? 12 + Math.random() * 16 : 68 + Math.random() * 18,
+          speed: baseSpeed * dir
         });
       }
 
@@ -4434,38 +4447,86 @@
     });
   }
 
-  function checkCarCollisionOnLane(laneNum) {
-    // Полоса попадания машины по игроку (центр 50%, полуширина зоны удара ~11%)
-    const hitHalfWidth = 11;
-    return laneCars.some((car) => {
+  // Возвращает первую реальную машину на указанной полосе, которая перекрывает игрока по X
+  function findCollidingCarOnLane(laneNum) {
+    return laneCars.find((car) => {
       if (car.laneIndex !== laneNum) return false;
-      return Math.abs(car.xPercent - PLAYER_X) <= hitHalfWidth;
-    });
+      return Math.abs(car.xPercent - PLAYER_X) <= HIT_HALF_WIDTH;
+    }) || null;
   }
 
-  // Направляем ближайшую машину на полосе либо в игрока (при наезде), либо мимо игрока (при безопасном шаге)
-  function steerLaneTrafficForOutcome(laneNum, shouldCrash) {
+  // Выравнивает трафик на полосе так, чтобы исход определялся реальным проездом машины через игрока
+  function scheduleTrafficForStep(laneNum, survivalChance) {
     const carsOnLane = laneCars.filter((c) => c.laneIndex === laneNum);
     if (carsOnLane.length === 0) return;
 
-    let closest = carsOnLane[0];
-    let minDist = Math.abs(closest.xPercent - PLAYER_X);
-    for (let i = 1; i < carsOnLane.length; i++) {
-      const d = Math.abs(carsOnLane[i].xPercent - PLAYER_X);
-      if (d < minDist) {
-        minDist = d;
-        closest = carsOnLane[i];
-      }
+    const shouldBeHit = Math.random() >= survivalChance;
+    const primaryCar = carsOnLane[0];
+    const dtCrossSec = CROSS_DURATION_MS / 1000;
+    const travelDist = primaryCar.speed * dtCrossSec;
+
+    if (shouldBeHit) {
+      // Ставим машину так, чтобы к моменту пробежки игрока по полосе она оказалась в зоне удара
+      const targetHitX = PLAYER_X - travelDist * 0.55;
+      primaryCar.xPercent = ((targetHitX + 14) % 126 + 126) % 126 - 14;
+      primaryCar.el.style.left = `${primaryCar.xPercent.toFixed(1)}%`;
+    } else {
+      // Уводим машины подальше от окна пробежки игрока, чтобы игрок реально проскочил между ними
+      carsOnLane.forEach((car, idx) => {
+        const safeOffset = idx === 0 ? 34 : -34;
+        const safeX = PLAYER_X - travelDist + safeOffset;
+        car.xPercent = ((safeX + 14) % 126 + 126) % 126 - 14;
+        car.el.style.left = `${car.xPercent.toFixed(1)}%`;
+      });
+    }
+  }
+
+  function finishRoundWin(mult) {
+    const payout = Math.round(activeBet * mult);
+    applyBalance(currentBalance() + payout);
+    roundActive = false;
+    crossingLaneNum = 0;
+    crossingEndAt = 0;
+    stepLockedUntil = 0;
+    if (cooldownTimerId) clearInterval(cooldownTimerId);
+    crossyCooldownFill.style.width = '0%';
+    setCrossyMsg(`Вы забрали ${payout} ⭐ (${mult.toFixed(2)}x)!`, 'win');
+    updateCrossyControls();
+  }
+
+  function finishRoundCrash(failedStep, killerCar) {
+    clearKillerMarks();
+    if (killerCar) {
+      killerCar.el.classList.add('killer-car');
+    }
+    updatePlayerPosition(failedStep, true);
+    roundActive = false;
+    crossingLaneNum = 0;
+    crossingEndAt = 0;
+    stepLockedUntil = 0;
+    if (cooldownTimerId) clearInterval(cooldownTimerId);
+    crossyCooldownFill.style.width = '0%';
+
+    const carLabel = killerCar ? killerCar.icon : '🚗';
+    setCrossyMsg(`${carLabel} сбила вас на ${failedStep}-й полосе! Ставка ${activeBet} ⭐ сгорела`, 'lose');
+    updateCrossyControls();
+  }
+
+  function completeLaneCross(laneNum) {
+    crossingLaneNum = 0;
+    crossingEndAt = 0;
+    currentStep = laneNum;
+    const reachedMult = ROAD_MULTIPLIERS[currentStep - 1];
+    updatePlayerPosition(currentStep, false);
+
+    if (currentStep >= ROAD_MULTIPLIERS.length) {
+      finishRoundWin(reachedMult);
+      return;
     }
 
-    if (shouldCrash) {
-      closest.xPercent = PLAYER_X + (closest.speed > 0 ? -4 : 4);
-      closest.el.style.left = `${closest.xPercent.toFixed(1)}%`;
-    } else if (Math.abs(closest.xPercent - PLAYER_X) < 16) {
-      const shift = closest.speed > 0 ? 22 : -22;
-      closest.xPercent = PLAYER_X + shift;
-      closest.el.style.left = `${closest.xPercent.toFixed(1)}%`;
-    }
+    const payout = Math.round(activeBet * reachedMult);
+    setCrossyMsg(`Полоса ${currentStep} (${reachedMult.toFixed(2)}x)! Можно забрать ${payout} ⭐ или идти дальше`, 'win');
+    triggerStepCooldown(STEP_COOLDOWN_MS);
   }
 
   function startTrafficLoop() {
@@ -4483,10 +4544,14 @@
         car.el.style.left = `${car.xPercent.toFixed(1)}%`;
       });
 
-      // Если игрок в момент перехода полосы задел едущую машину — сбиваем мгновенно
-      if (roundActive && isCrossingLane && checkCarCollisionOnLane(currentStep + 1)) {
-        isCrossingLane = false;
-        finishRoundCrash(currentStep + 1);
+      // Пока игрок бежит по полосе — проверяем столкновение с реальными машинами на каждом кадре
+      if (roundActive && crossingLaneNum > 0) {
+        const hitCar = findCollidingCarOnLane(crossingLaneNum);
+        if (hitCar) {
+          finishRoundCrash(crossingLaneNum, hitCar);
+        } else if (now >= crossingEndAt) {
+          completeLaneCross(crossingLaneNum);
+        }
       }
 
       trafficAnimId = requestAnimationFrame(tick);
@@ -4520,17 +4585,18 @@
 
   function updateCrossyControls() {
     const now = Date.now();
-    const inCooldown = isCrossingLane || now < stepLockedUntil;
+    const isCrossing = crossingLaneNum > 0;
+    const inCooldown = isCrossing || now < stepLockedUntil;
 
-    backFromCrossyBtn.disabled = roundActive || isCrossingLane;
-    crossyBetInput.disabled = roundActive || isCrossingLane;
-    crossyQuickBtns.forEach((b) => (b.disabled = roundActive || isCrossingLane));
+    backFromCrossyBtn.disabled = roundActive || isCrossing;
+    crossyBetInput.disabled = roundActive || isCrossing;
+    crossyQuickBtns.forEach((b) => (b.disabled = roundActive || isCrossing));
 
     if (!roundActive) {
       crossyHudStep.textContent = '0 / 10';
       crossyHudMult.textContent = '1.00x';
       crossyStepBtn.textContent = 'Сделать ход';
-      crossyStepBtn.disabled = isCrossingLane;
+      crossyStepBtn.disabled = isCrossing;
       crossyCashoutBtn.classList.add('hidden');
       crossyCashoutBtn.disabled = true;
       return;
@@ -4542,7 +4608,7 @@
 
     if (inCooldown) {
       const leftSec = Math.max(0.1, ((stepLockedUntil - now) / 1000)).toFixed(1);
-      crossyStepBtn.textContent = isCrossingLane ? 'Перебегает...' : `Ждите ${leftSec}с...`;
+      crossyStepBtn.textContent = isCrossing ? 'Перебегает...' : `Ждите ${leftSec}с...`;
       crossyStepBtn.disabled = true;
     } else {
       const nextMult = ROAD_MULTIPLIERS[currentStep];
@@ -4581,29 +4647,6 @@
     }, 60);
   }
 
-  function finishRoundWin(mult) {
-    const payout = Math.round(activeBet * mult);
-    applyBalance(currentBalance() + payout);
-    roundActive = false;
-    isCrossingLane = false;
-    stepLockedUntil = 0;
-    if (cooldownTimerId) clearInterval(cooldownTimerId);
-    crossyCooldownFill.style.width = '0%';
-    setCrossyMsg(`Вы забрали ${payout} ⭐ (${mult.toFixed(2)}x)!`, 'win');
-    updateCrossyControls();
-  }
-
-  function finishRoundCrash(failedStep) {
-    updatePlayerPosition(failedStep, true);
-    roundActive = false;
-    isCrossingLane = false;
-    stepLockedUntil = 0;
-    if (cooldownTimerId) clearInterval(cooldownTimerId);
-    crossyCooldownFill.style.width = '0%';
-    setCrossyMsg(`Машина сбила вас на ${failedStep}-й полосе! Ставка ${activeBet} ⭐ сгорела`, 'lose');
-    updateCrossyControls();
-  }
-
   function getCrossyBetVal() {
     const val = Math.floor(Number(crossyBetInput.value));
     return Number.isFinite(val) ? val : minBetValue;
@@ -4625,7 +4668,7 @@
   });
 
   crossyStepBtn.addEventListener('click', () => {
-    if (isCrossingLane || Date.now() < stepLockedUntil) return;
+    if (crossingLaneNum > 0 || Date.now() < stepLockedUntil) return;
 
     if (!roundActive) {
       const bet = getCrossyBetVal();
@@ -4639,6 +4682,7 @@
         return;
       }
 
+      clearKillerMarks();
       applyBalance(currentBalance() - bet);
       activeBet = bet;
       currentStep = 0;
@@ -4647,47 +4691,17 @@
     }
 
     const nextStep = currentStep + 1;
-    const survived = Math.random() < getLaneSurvivalChance(nextStep);
-    steerLaneTrafficForOutcome(nextStep, !survived);
+    const survivalChance = getLaneSurvivalChance(nextStep);
+    scheduleTrafficForStep(nextStep, survivalChance);
 
-    // Сразу проверяем, не сбила ли машина в момент шага
-    if (!survived && checkCarCollisionOnLane(nextStep)) {
-      finishRoundCrash(nextStep);
-      return;
-    }
-
-    isCrossingLane = true;
+    crossingLaneNum = nextStep;
+    crossingEndAt = performance.now() + CROSS_DURATION_MS;
     updateCrossyControls();
     setCrossyMsg(`Перебегаем ${nextStep}-ю полосу...`, '');
-
-    // Даём короткое окно прохода через полосу: если машина наедет — собьёт
-    setTimeout(() => {
-      if (!roundActive || !isCrossingLane) return;
-
-      if (!survived || checkCarCollisionOnLane(nextStep)) {
-        steerLaneTrafficForOutcome(nextStep, true);
-        finishRoundCrash(nextStep);
-        return;
-      }
-
-      isCrossingLane = false;
-      currentStep = nextStep;
-      const reachedMult = ROAD_MULTIPLIERS[currentStep - 1];
-      updatePlayerPosition(currentStep, false);
-
-      if (currentStep >= ROAD_MULTIPLIERS.length) {
-        finishRoundWin(reachedMult);
-        return;
-      }
-
-      const payout = Math.round(activeBet * reachedMult);
-      setCrossyMsg(`Полоса ${currentStep} (${reachedMult.toFixed(2)}x)! Можно забрать ${payout} ⭐ или идти дальше`, 'win');
-      triggerStepCooldown(STEP_COOLDOWN_MS);
-    }, 240);
   });
 
   crossyCashoutBtn.addEventListener('click', () => {
-    if (!roundActive || isCrossingLane || currentStep < 1 || Date.now() < stepLockedUntil) return;
+    if (!roundActive || crossingLaneNum > 0 || currentStep < 1 || Date.now() < stepLockedUntil) return;
     const mult = ROAD_MULTIPLIERS[currentStep - 1];
     finishRoundWin(mult);
   });
@@ -4697,7 +4711,10 @@
     document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
     crossyScreen.classList.remove('hidden');
     if (crossyLanesContainer.children.length === 0) buildRoadLanes();
-    if (!roundActive) updatePlayerPosition(0, false);
+    if (!roundActive) {
+      clearKillerMarks();
+      updatePlayerPosition(0, false);
+    }
     updateCrossyControls();
     startTrafficLoop();
   }
@@ -4711,7 +4728,7 @@
   });
 
   backFromCrossyBtn.addEventListener('click', () => {
-    if (roundActive || isCrossingLane) return;
+    if (roundActive || crossingLaneNum > 0) return;
     stopTrafficLoop();
     crossyScreen.classList.add('hidden');
     if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
