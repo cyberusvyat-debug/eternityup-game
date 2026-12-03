@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>EternityUP — Апгрейд и подарки</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      background-color: #0b0d10;
+      color: #ffffff;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .mobile-shell {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      min-height: calc(100dvh - 24px);
+      background: #0b0d10;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 66px 12px 76px;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 40;
+    }
+
+    .balance-card {
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
+      border: 1px solid #2b3446;
+      border-radius: 13px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      min-width: 0;
+      flex: 1;
+    }
+
+    .balance-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .balance-title {
+      font-size: 8px;
+      color: #8a94a6;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+    }
+
+    .balance-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffd000;
+      margin-top: 2px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .deposit-tg-btn {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .deposit-tg-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .top-inventory-btn {
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
+      color: #ffffff;
+      border: 1px solid #2b3446;
+      border-radius: 13px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .inv-badge {
+      background: #ffd000;
+      color: #111317;
+      border-radius: 999px;
+      padding: 2px 5px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .user-profile-badge {
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
+      border: 1px solid #2b3446;
+      border-radius: 13px;
+      padding: 4px 8px 4px 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      max-width: 112px;
+      flex-shrink: 0;
+      cursor: default;
+    }
+
+    .user-avatar-wrap {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd000;
+      flex-shrink: 0;
+    }
+
+    .user-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .user-nick {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .screen-view {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    .screen-view.hidden {
+      display: none;
+    }
+
+    .lobby-wrapper {
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .lobby-header {
+      width: 100%;
+      text-align: left;
+      padding: 0 2px;
+    }
+
+    .lobby-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+
+    .lobby-subtitle {
+      font-size: 12px;
+      color: #8a94a6;
+      margin-top: 3px;
+    }
+
+    .upgrader-banner-card {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #2e3748;
+      background: linear-gradient(145deg, #161c28 0%, #0f131a 60%, #1d1a10 100%);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      display: block;
+      text-align: left;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .upgrader-banner-card:hover {
+      border-color: #ffd000;
+      box-shadow: 0 14px 34px rgba(255, 208, 0, 0.16);
+    }
+
+    .upgrader-banner-card:active {
+      transform: scale(0.985);
+    }
+
+    .banner-media {
+      position: relative;
+      width: 100%;
+      height: 176px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, rgba(34, 197, 94, 0.22) 0%, rgba(255, 208, 0, 0.12) 38%, rgba(11, 13, 16, 0.95) 78%);
+    }
+
+    .cases-banner-card .banner-media {
+      background: radial-gradient(circle at 50% 42%, rgba(132, 204, 22, 0.24) 0%, rgba(22, 101, 52, 0.16) 45%, rgba(11, 13, 16, 0.96) 82%);
+    }
+
+    .banner-custom-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .banner-case-avatar-img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      border-radius: 16px;
+      display: none;
+      filter: drop-shadow(0 8px 18px rgba(132, 204, 22, 0.28));
+    }
+
+    .banner-default-art {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .banner-art-ring {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 6px solid #22c55e;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.4), inset 0 0 14px rgba(255, 208, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      background: #12161f;
+    }
+
+    .cases-banner-card .banner-art-ring {
+      border-color: #84cc16;
+      box-shadow: 0 0 24px rgba(132, 204, 22, 0.35), inset 0 0 14px rgba(255, 208, 0, 0.2);
+    }
+
+    .banner-pill {
+      background: rgba(255, 208, 0, 0.15);
+      border: 1px solid rgba(255, 208, 0, 0.45);
+      color: #ffd000;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .banner-footer {
+      padding: 12px 15px;
+      background: #141820;
+      border-top: 1px solid #242b38;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-footer-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .banner-footer-desc {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .banner-play-chip {
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 13px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 396px;
+      background: rgba(18, 22, 30, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid #2b3446;
+      border-radius: 16px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      z-index: 45;
+    }
+
+    .bottom-tab-btn {
+      background: transparent;
+      color: #94a3b8;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .bottom-tab-btn.active {
+      background: linear-gradient(180deg, rgba(255, 208, 0, 0.2) 0%, rgba(245, 184, 0, 0.1) 100%);
+      border-color: rgba(255, 208, 0, 0.55);
+      color: #ffd000;
+    }
+
+    .bottom-tab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upgrader-hud-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 14px;
+      padding: 7px 9px;
+    }
+
+    .back-home-btn {
+      background: #1b212e;
+      color: #e2e8f0;
+      border: 1px solid #2f384b;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .back-home-btn:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .hud-stats-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      min-width: 0;
+    }
+
+    .hud-chip {
+      background: #0d1016;
+      border: 1px solid #232a38;
+      border-radius: 9px;
+      padding: 4px 8px;
+      text-align: right;
+      line-height: 1.15;
+    }
+
+    .hud-chip-label {
+      display: block;
+      font-size: 8px;
+      color: #7e889b;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-chip-val {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd000;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .hud-chip-val.chance-accent {
+      color: #22c55e;
+    }
+
+    /* Экран Начального кейса в стиле CS2 */
+    .case-showcase-card {
+      width: 100%;
+      background: linear-gradient(160deg, #161c28 0%, #10141c 100%);
+      border: 1px solid #283244;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .case-header-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .case-clickable-trigger {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(14, 19, 27, 0.72);
+      border: 1px solid rgba(132, 204, 22, 0.45);
+      border-radius: 14px;
+      padding: 6px 10px 6px 6px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .case-clickable-trigger:hover:not(:disabled) {
+      border-color: #ffd000;
+      box-shadow: 0 0 16px rgba(132, 204, 22, 0.25);
+    }
+
+    .case-clickable-trigger:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .case-clickable-trigger:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .case-avatar-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: #0b0e14;
+      border: 1px solid rgba(132, 204, 22, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .case-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .case-avatar-fallback {
+      font-size: 26px;
+    }
+
+    .case-title-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .case-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .case-price-under {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffd000;
+    }
+
+    .case-count-selector {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .case-count-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .case-count-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .count-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid #2c3648;
+      background: #0d1016;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .count-btn.active {
+      background: rgba(255, 208, 0, 0.18);
+      border-color: #ffd000;
+      color: #ffd000;
+    }
+
+    .count-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Контейнер линий рулеток CS2 (1–4 линии) */
+    .cs2-rollers-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cs2-roller-viewport {
+      position: relative;
+      width: 100%;
+      height: 82px;
+      background: #0b0e14;
+      border: 1px solid #263042;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.75);
+    }
+
+    .cs2-rollers-stack.single-line .cs2-roller-viewport {
+      height: 104px;
+    }
+
+    .cs2-roller-viewport::before,
+    .cs2-roller-viewport::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .cs2-roller-viewport::before {
+      left: 0;
+      background: linear-gradient(90deg, #0b0e14 0%, rgba(11, 14, 20, 0) 100%);
+    }
+
+    .cs2-roller-viewport::after {
+      right: 0;
+      background: linear-gradient(270deg, #0b0e14 0%, rgba(11, 14, 20, 0) 100%);
+    }
+
+    .cs2-center-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #ffe033 0%, #ffd000 50%, #f59e0b 100%);
+      box-shadow: 0 0 10px rgba(255, 208, 0, 0.9);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .cs2-roller-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 0;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .cs2-slot-item {
+      width: 84px;
+      height: 68px;
+      margin: 0 3px;
+      background: #141923;
+      border: 1px solid #252e3f;
+      border-bottom: 2.5px solid #3b4963;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 3px;
+    }
+
+    .cs2-rollers-stack.single-line .cs2-slot-item {
+      width: 94px;
+      height: 86px;
+      margin: 0 4px;
+      gap: 4px;
+      border-bottom-width: 3px;
+      border-radius: 11px;
+    }
+
+    .cs2-slot-item.rare-slot {
+      background: linear-gradient(180deg, rgba(255, 208, 0, 0.16) 0%, #171b24 100%);
+      border-color: rgba(255, 208, 0, 0.55);
+      border-bottom-color: #ffd000;
+    }
+
+    .cs2-slot-emoji {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .cs2-rollers-stack.single-line .cs2-slot-emoji {
+      font-size: 28px;
+    }
+
+    .cs2-slot-name {
+      font-size: 9px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .cs2-rollers-stack.single-line .cs2-slot-name {
+      font-size: 10px;
+    }
+
+    .case-drop-result {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      color: #2ecc71;
+    }
+
+    .case-drop-result.stars-drop {
+      color: #ffd000;
+    }
+
+    .case-drop-result.warn-drop {
+      color: #f97316;
+      font-size: 12px;
+    }
+
+    .case-open-btn {
+      width: 100%;
+      max-width: 320px;
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 184, 0, 0.28);
+    }
+
+    .case-open-btn:disabled,
+    .back-home-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .case-drops-panel {
+      width: 100%;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .case-drops-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .case-drops-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .drop-preview-item {
+      background: #0d1016;
+      border: 1px solid #222938;
+      border-radius: 10px;
+      padding: 9px 5px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .drop-preview-item.rare-gift {
+      border-color: rgba(255, 208, 0, 0.65);
+      background: rgba(255, 208, 0, 0.1);
+    }
+
+    .drop-preview-emoji {
+      font-size: 22px;
+    }
+
+    .drop-preview-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .result-banner {
+      min-height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .result-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-win {
+      color: #2ecc71;
+      text-shadow: 0 0 18px rgba(46, 204, 113, 0.45);
+    }
+
+    .result-lose {
+      color: #8a94a6;
+    }
+
+    .result-warn {
+      color: #f97316;
+      font-size: 13px;
+      text-transform: none;
+    }
+
+    .wheel-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #14171d 55%, #0c0e12 100%);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 18px rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .outer-ring {
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 2px solid #262b34;
+      pointer-events: none;
+    }
+
+    .chance-svg {
+      position: absolute;
+      inset: 12px;
+      width: 220px;
+      height: 220px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .track-circle {
+      fill: none;
+      stroke: #1b1f27;
+      stroke-width: 19;
+    }
+
+    .chance-circle {
+      fill: none;
+      stroke: #22c55e;
+      stroke-width: 19;
+      stroke-linecap: butt;
+      filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.45));
+      transition: stroke-dashoffset 0.35s ease;
+    }
+
+    .inner-ring {
+      position: absolute;
+      inset: 45px;
+      border-radius: 50%;
+      border: 1px solid #2a303b;
+      pointer-events: none;
+    }
+
+    .chevrons-top {
+      position: absolute;
+      top: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .chance-label {
+      font-size: 23px;
+      font-weight: 800;
+      color: #ffffff;
+      pointer-events: none;
+    }
+
+    .chevrons-bottom {
+      position: absolute;
+      bottom: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pointer-orbit {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transform: rotate(0deg);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .pointer-needle {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 38px;
+      filter: drop-shadow(0 0 8px rgba(255, 208, 0, 0.7));
+    }
+
+    .prize-plus-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: #161b24;
+      border: 1px dashed #ffd000;
+      color: #ffd000;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .prize-plus-btn.has-prize {
+      border-style: solid;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: #22c55e;
+      font-size: 22px;
+    }
+
+    .selected-prize-badge {
+      width: 100%;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-align: center;
+    }
+
+    .bet-panel {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .bet-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bet-input {
+      width: 82px;
+      background: #0b0d10;
+      color: #ffd000;
+      border: 1px solid #2d3648;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .multipliers {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .mult-btn {
+      flex: 1;
+      max-width: 105px;
+      background-color: #161920;
+      color: #a0a8b8;
+      border: 1px solid #282e3a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mult-btn.active {
+      background-color: rgba(255, 208, 0, 0.14);
+      border-color: #ffd000;
+      color: #ffd000;
+    }
+
+    .mult-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .spin-btn {
+      width: 100%;
+      max-width: 320px;
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 184, 0, 0.3);
+    }
+
+    .spin-btn:disabled,
+    .bet-input:disabled,
+    .prize-plus-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .sync-status {
+      font-size: 10px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    #bindGateModal {
+      z-index: 80;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #141820;
+      border: 1px solid #2b3342;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 84dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-card h3 {
+      font-size: 17px;
+    }
+
+    .close-icon-btn {
+      background: #1e2430;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .modal-card p {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .widget-container {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .bind-note {
+      font-size: 11px;
+      color: #f97316;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .deposit-guide {
+      background: #0e1117;
+      border: 1px solid #232936;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .deposit-guide-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .deposit-guide ol {
+      padding-left: 18px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .gifts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .gift-item {
+      background: #0e1117;
+      border: 1px solid #232936;
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gift-item.active-prize {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .gift-emoji {
+      font-size: 24px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .gift-name {
+      font-size: 11px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .gift-cost {
+      font-size: 11px;
+      color: #ffd000;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .gift-chance-tag {
+      font-size: 10px;
+      color: #22c55e;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .convert-btn {
+      margin-top: 6px;
+      width: 100%;
+      background: #ffd000;
+      color: #111317;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-secondary {
+      background: #1e2430;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #22c55e;
+      color: #09110c;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-shell" id="mobileShell">
+    <div class="top-bar">
+      <div class="balance-card">
+        <div class="balance-meta">
+          <div class="balance-title">Баланс</div>
+          <div class="balance-value" id="totalBalance">100 ⭐</div>
+        </div>
+        <button class="deposit-tg-btn" id="openDepositBtn">+ Из TG</button>
+      </div>
+
+      <button class="top-inventory-btn" id="openInventoryBtn">
+        <span>🎒</span>
+        <span class="inv-badge" id="invCountBadge">0</span>
+      </button>
+
+      <div class="user-profile-badge" id="userProfileBadge" title="Профиль игрока">
+        <div class="user-avatar-wrap">
+          <img class="user-avatar-img" id="userAvatarImg" alt="Аватар">
+          <span id="userAvatarFallback">Т</span>
+        </div>
+        <span class="user-nick" id="userNickLabel">TG</span>
+      </div>
+    </div>
+
+    <!-- Вкладка «Игры» -->
+    <div class="screen-view lobby-wrapper" id="gamesTabScreen">
+      <div class="lobby-header">
+        <div class="lobby-title">Игры</div>
+        <div class="lobby-subtitle">Нажмите на карточку апгрейдера, чтобы начать</div>
+      </div>
+
+      <div class="upgrader-banner-card" id="openUpgraderBanner" role="button" tabindex="0" aria-label="Открыть Апгрейдер">
+        <div class="banner-media">
+          <img class="banner-custom-img" id="upgraderBannerImg" alt="Апгрейдер подарков">
+          <div class="banner-default-art" id="upgraderDefaultArt">
+            <div class="banner-art-ring">🎯</div>
+            <span class="banner-pill">Режим апгрейда • до 100%</span>
+          </div>
+        </div>
+        <div class="banner-footer">
+          <div>
+            <div class="banner-footer-title">Апгрейдер</div>
+            <div class="banner-footer-desc">Умножай звёзды или выбивай подарки</div>
+          </div>
+          <span class="banner-play-chip">Играть →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Вкладка «Кейсы» -->
+    <div class="screen-view lobby-wrapper hidden" id="casesTabScreen">
+      <div class="lobby-header">
+        <div class="lobby-title">Кейсы</div>
+        <div class="lobby-subtitle">Нажмите на начальный кейс, чтобы открыть</div>
+      </div>
+
+      <div class="upgrader-banner-card cases-banner-card" id="openStarterCaseBanner" role="button" tabindex="0" aria-label="Открыть Начальный кейс">
+        <div class="banner-media">
+          <img class="banner-case-avatar-img" id="lobbyCaseAvatarImg" alt="Начальный кейс">
+          <div class="banner-default-art" id="lobbyCaseDefaultArt">
+            <div class="banner-art-ring">📦</div>
+            <span class="banner-pill">Начальный кейс</span>
+          </div>
+        </div>
+        <div class="banner-footer">
+          <div>
+            <div class="banner-footer-title">Начальный кейс</div>
+            <div class="banner-footer-desc">Стоимость: 10 ⭐ • подарки и звёзды</div>
+          </div>
+          <span class="banner-play-chip">10 ⭐ →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Экран открытия Начального кейса в стиле CS2 -->
+    <div class="screen-view hidden" id="casesScreen">
+      <div class="app-wrapper">
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backFromCasesBtn">← К кейсам</button>
+
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Кейс</span>
+              <span class="hud-chip-val">Начальный</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Итого</span>
+              <span class="hud-chip-val chance-accent" id="caseTotalPriceLabel">10 ⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="case-showcase-card">
+          <div class="case-header-row">
+            <button type="button" class="case-clickable-trigger" id="caseImageTriggerBtn" title="Открыть кейс">
+              <div class="case-avatar-box">
+                <img class="case-avatar-img" id="caseScreenAvatarImg" alt="Фарм кейс">
+                <span class="case-avatar-fallback" id="caseScreenAvatarFallback">📦</span>
+              </div>
+              <div class="case-title-group">
+                <div class="case-title">Начальный кейс</div>
+                <div class="case-price-under">10 ⭐ за кейс</div>
+              </div>
+            </button>
+
+            <div class="case-count-selector">
+              <span class="case-count-label">Линий / кейсов</span>
+              <div class="case-count-btns" id="caseCountBtns">
+                <button type="button" class="count-btn active" data-count="1">1</button>
+                <button type="button" class="count-btn" data-count="2">2</button>
+                <button type="button" class="count-btn" data-count="3">3</button>
+                <button type="button" class="count-btn" data-count="4">4</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cs2-rollers-stack single-line" id="cs2RollersStack"></div>
+
+          <div class="case-drop-result" id="caseDropResult">Нажмите на кейс или кнопку ниже</div>
+
+          <button type="button" class="case-open-btn" id="openStarterCaseBtn">Открыть за 10 ⭐</button>
+        </div>
+
+        <div class="case-drops-panel">
+          <div class="case-drops-title">Содержимое кейса (сначала самые дорогие)</div>
+          <div class="case-drops-grid" id="caseDropsGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Страница Апгрейдера -->
+    <div class="screen-view hidden" id="upgraderScreen">
+      <div class="app-wrapper">
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backToHomeBtn">← К играм</button>
+
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Режим</span>
+              <span class="hud-chip-val" id="hudModeLabel">2x звёзды</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Шанс</span>
+              <span class="hud-chip-val chance-accent" id="hudChanceLabel">42.5%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-banner" id="resultBanner"></div>
+
+        <div class="wheel-row">
+          <div class="wheel-wrapper">
+            <div class="outer-ring"></div>
+
+            <svg class="chance-svg" viewBox="0 0 220 220">
+              <circle class="track-circle" cx="110" cy="110" r="94"></circle>
+              <circle class="chance-circle" id="chanceCircle" cx="110" cy="110" r="94"></circle>
+            </svg>
+
+            <div class="inner-ring"></div>
+
+            <svg class="chevrons-top" width="38" height="30" viewBox="0 0 44 36" fill="none">
+              <path d="M6 16L22 4L38 16" stroke="#FFD000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M10 29L22 19L34 29" stroke="#7A6510" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="chance-label" id="chanceLabel">42.5%</div>
+
+            <svg class="chevrons-bottom" width="24" height="20" viewBox="0 0 28 24" fill="none">
+              <path d="M4 11L14 3L24 11" stroke="#9C8214" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 19L14 12L22 19" stroke="#5E4F0E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="pointer-orbit" id="pointerOrbit">
+              <svg class="pointer-needle" viewBox="0 0 20 48" fill="none">
+                <polygon points="10,0 18,16 10,12 2,16" fill="#FFD000"/>
+                <rect x="8.5" y="11" width="3" height="34" rx="1.5" fill="url(#needleGrad)"/>
+                <defs>
+                  <linearGradient id="needleGrad" x1="10" y1="11" x2="10" y2="45" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFD000"/>
+                    <stop offset="100%" stop-color="#FF6B00"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <button class="prize-plus-btn" id="openPrizePickerBtn" title="Выбрать желаемый подарок">+</button>
+        </div>
+
+        <div class="selected-prize-badge" id="selectedPrizeBadge">Приз: звёзды (нажмите + для выбора подарка)</div>
+
+        <div class="bet-panel">
+          <span>Ставка (мин. 15)</span>
+          <div class="bet-input-group">
+            <input type="number" class="bet-input" id="betInput" value="15" min="15" step="1">
+            <span>⭐</span>
+          </div>
+        </div>
+
+        <div class="multipliers">
+          <button class="mult-btn active" data-chance="42.5" data-mult="2">2x</button>
+          <button class="mult-btn" data-chance="21" data-mult="4">4x</button>
+          <button class="mult-btn" data-chance="10.5" data-mult="8">8x</button>
+        </div>
+
+        <button class="spin-btn" id="spinBtn">Крутить</button>
+      </div>
+    </div>
+
+    <div class="sync-status" id="syncStatus">Проверка профиля...</div>
+  </div>
+
+  <!-- Нижний переключатель Игры / Кейсы -->
+  <nav class="bottom-nav-bar" aria-label="Переключение разделов">
+    <button type="button" class="bottom-tab-btn active" id="bottomTabGamesBtn">🎮 Игры</button>
+    <button type="button" class="bottom-tab-btn" id="bottomTabCasesBtn">📦 Кейсы</button>
+  </nav>
+
+  <!-- Обязательное окно привязки TG для игры в браузере (без гостевого входа) -->
+  <div class="modal-backdrop" id="bindGateModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Привяжите Telegram для игры</h3>
+      </div>
+      <p>Чтобы играть на сайте, сохранять баланс и инвентарь и отображать ваш реальный профиль Telegram, привяжите свой аккаунт.</p>
+
+      <div class="widget-container" id="tgLoginWidgetBox"></div>
+
+      <div class="bind-note">
+        Внимание: с включённым антибаннером (блокировщиком рекламы) сайт не даст зарегистрироваться и войти через Telegram — отключите его для этой страницы.
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="prizePickerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Выберите желаемый подарок</h3>
+        <button class="close-icon-btn" id="closePrizePickerBtn">✕</button>
+      </div>
+      <p id="prizePickerHint"></p>
+      <div class="gifts-grid" id="prizePickerGrid"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="clearPrizeBtn">Выигрыш звёздами</button>
+        <button class="btn-primary" id="donePrizePickerBtn">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="inventoryModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Инвентарь подарков</h3>
+        <button class="close-icon-btn" id="closeInventoryBtn">✕</button>
+      </div>
+      <p>Нажмите кнопку под подарком, чтобы конвертировать его в звёзды на баланс.</p>
+      <div class="gifts-grid" id="giftsGrid"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="doneInventoryBtn">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Пополнение баланса из TG</h3>
+        <button class="close-icon-btn" id="closeDepositBtn">✕</button>
+      </div>
+
+      <div class="deposit-guide">
+        <div class="deposit-guide-title">Как пополнить баланс подарком:</div>
+        <ol>
+          <li>Откройте чат с нашим Telegram-ботом и отправьте ему любой подарок из Telegram.</li>
+          <li>Бот примет подарок и автоматически зачислит его стоимость в звёздах на ваш баланс (в инвентарь подарок не добавляется).</li>
+          <li>Вернитесь в мини-приложение или на сайт — баланс обновится автоматически, и вы сможете выбрать подарок для апгрейда.</li>
+        </ol>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="closeDepositDoneBtn">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MIN_BET = 15;
+    const HOUSE_RTP_PERCENT = 85;
+    const INITIAL_BALANCE = 100;
+
+    // Путь к картинке зелёного фарм-кейса (положите файл farm-case.png рядом с index.html или укажите URL)
+    const FARM_CASE_IMAGE = './farm-case.png';
+
+    // Настройки Начального кейса: самые дорогие призы (Мишка и Сердечко) идут первыми
+    const STARTER_CASE_PRICE = 10;
+    const STARTER_CASE_DROPS = [
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 5, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердечко', emoji: '💝', price: 15, weight: 5, isRareGift: true },
+      { type: 'stars', stars: 15, name: '15 ⭐', emoji: '✨', weight: 10, isRareGift: false },
+      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '💫', weight: 15, isRareGift: false },
+      { type: 'stars', stars: 6, name: '6 ⭐', emoji: '🌟', weight: 30, isRareGift: false },
+      { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 35, isRareGift: false }
+    ];
+
+    const BOT_USERNAME = 'EternityUP_bot';
+    const UPGRADER_BANNER_IMAGE = '';
+    const CLOUD_DB_URL = 'https://upgrader-c2ec2-default-rtdb.firebaseio.com';
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const tgVersion = tg && tg.version ? String(tg.version) : '6.0';
+    const supportsCloudStorage = Boolean(
+      tg &&
+      tg.CloudStorage &&
+      typeof tg.CloudStorage.getItem === 'function' &&
+      typeof tg.CloudStorage.setItem === 'function' &&
+      parseFloat(tgVersion) >= 6.9
+    );
+
+    if (tg) {
+      try { tg.ready(); } catch (e) {}
+      try { tg.expand(); } catch (e) {}
+    }
+
+    function readLocal(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeLocal(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function parseNonNegInt(raw) {
+      if (raw === null || raw === undefined || raw === '') return null;
+      const n = Math.floor(Number(raw));
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+
+    function formatTgUserProfile(tgUserData) {
+      if (!tgUserData || !tgUserData.id) return null;
+      const fullName = [tgUserData.first_name, tgUserData.last_name].filter(Boolean).join(' ').trim();
+      const nick = tgUserData.username ? `@${tgUserData.username}` : (fullName || `ID ${tgUserData.id}`);
+      const letterSource = (tgUserData.first_name || tgUserData.username || 'Т').trim();
+      return {
+        scopeKey: `tg_${tgUserData.id}`,
+        tgId: String(tgUserData.id),
+        nick,
+        isBound: true,
+        letter: (letterSource.charAt(0) || 'Т').toUpperCase(),
+        photoUrl: tgUserData.photo_url || ''
+      };
+    }
+
+    function getTelegramMiniAppUser() {
+      const candidates = [
+        tg && tg.initDataUnsafe && tg.initDataUnsafe.user,
+        window.parent && window.parent.Telegram && window.parent.Telegram.WebApp &&
+          window.parent.Telegram.WebApp.initDataUnsafe && window.parent.Telegram.WebApp.initDataUnsafe.user
+      ];
+
+      for (const u of candidates) {
+        if (u && u.id) return u;
+      }
+
+      const rawInit = (tg && tg.initData) || '';
+      if (rawInit) {
+        try {
+          const params = new URLSearchParams(rawInit);
+          const rawUser = params.get('user');
+          if (rawUser) {
+            const parsed = JSON.parse(rawUser);
+            if (parsed && parsed.id) return parsed;
+          }
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    function getHashAuthUser() {
+      const hash = window.location.hash || '';
+      const idx = hash.indexOf('tgAuthResult=');
+      if (idx === -1) return null;
+      try {
+        const encoded = hash.slice(idx + 'tgAuthResult='.length).split('&')[0];
+        const decoded = decodeURIComponent(encoded);
+        const parsed = JSON.parse(decoded);
+        if (parsed && parsed.id) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function getSavedBrowserTgUser() {
+      try {
+        const raw = readLocal('eternityup_bound_tg_user');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.id ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function resolveInitialProfile() {
+      const miniAppUser = getTelegramMiniAppUser();
+      if (miniAppUser) {
+        writeLocal('eternityup_bound_tg_user', JSON.stringify(miniAppUser));
+        return formatTgUserProfile(miniAppUser);
+      }
+
+      const hashUser = getHashAuthUser();
+      if (hashUser) {
+        writeLocal('eternityup_bound_tg_user', JSON.stringify(hashUser));
+        return formatTgUserProfile(hashUser);
+      }
+
+      const savedUser = getSavedBrowserTgUser();
+      if (savedUser) {
+        return formatTgUserProfile(savedUser);
+      }
+
+      return null;
+    }
+
+    let profile = resolveInitialProfile();
+
+    function getBalanceKey() {
+      return `eternityup_${profile.scopeKey}_balance`;
+    }
+
+    function getInventoryKey() {
+      return `eternityup_${profile.scopeKey}_inventory`;
+    }
+
+    const CATALOG_GIFTS = [
+      { id: 'heart', name: 'Сердечко', emoji: '💝', price: 15 },
+      { id: 'bear', name: 'Мишка', emoji: '🧸', price: 15 },
+      { id: 'gift', name: 'Подарок', emoji: '🎁', price: 25 },
+      { id: 'rose', name: 'Роза', emoji: '🌹', price: 25 },
+      { id: 'cake', name: 'Торт', emoji: '🎂', price: 50 },
+      { id: 'bouquet', name: 'Букет цветов', emoji: '💐', price: 50 },
+      { id: 'rocket', name: 'Ракета', emoji: '🚀', price: 50 },
+      { id: 'champagne', name: 'Шампанское', emoji: '🥂', price: 50 },
+      { id: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 50 },
+      { id: 'cup', name: 'Кубок', emoji: '🏆', price: 100 },
+      { id: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100 },
+      { id: 'gem', name: 'Самоцвет', emoji: '💎', price: 100 },
+      { id: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250 },
+      { id: 'mood', name: 'Mood Pack', emoji: '🎭', price: 500 },
+      { id: 'mask', name: 'Myth Mask', emoji: '👺', price: 500 },
+      { id: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500 },
+      { id: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500 },
+      { id: 'book', name: 'Timeless Book', emoji: '📖', price: 1000 },
+      { id: 'pen', name: 'Fine Pen', emoji: '✒️', price: 2500 },
+      { id: 'board', name: 'Surge Board', emoji: '🛹', price: 2500 },
+      { id: 'papakha', name: "Khabib's Papakha", emoji: '🧢', price: 2900 },
+      { id: 'case', name: 'Чёрный кейс-дипломат', emoji: '💼', price: 5000 },
+      { id: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000 },
+      { id: 'dog', name: 'Resistance Dog', emoji: '🐕', price: 5000 },
+      { id: 'shirt', name: 'Чёрная компрессионка', emoji: '👕', price: 10000 },
+      { id: 'shoes', name: 'Чёрные кроссовки', emoji: '👟', price: 10000 },
+      { id: 'rip', name: 'Надгробие RIP', emoji: '🪦', price: 15000 },
+      { id: 'glasses', name: "Durov's Glasses", emoji: '🕶️', price: 30000 },
+      { id: 'durov', name: 'Фигурка Дурова', emoji: '🗿', price: 41000 }
+    ];
+
+    const gamesTabScreen = document.getElementById('gamesTabScreen');
+    const casesTabScreen = document.getElementById('casesTabScreen');
+    const casesScreen = document.getElementById('casesScreen');
+    const upgraderScreen = document.getElementById('upgraderScreen');
+
+    const bottomTabGamesBtn = document.getElementById('bottomTabGamesBtn');
+    const bottomTabCasesBtn = document.getElementById('bottomTabCasesBtn');
+
+    const openUpgraderBanner = document.getElementById('openUpgraderBanner');
+    const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
+    const upgraderBannerImg = document.getElementById('upgraderBannerImg');
+    const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
+    const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
+    const lobbyCaseDefaultArt = document.getElementById('lobbyCaseDefaultArt');
+    const caseScreenAvatarImg = document.getElementById('caseScreenAvatarImg');
+    const caseScreenAvatarFallback = document.getElementById('caseScreenAvatarFallback');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+    const backFromCasesBtn = document.getElementById('backFromCasesBtn');
+
+    const caseImageTriggerBtn = document.getElementById('caseImageTriggerBtn');
+    const caseCountBtns = document.querySelectorAll('.count-btn');
+    const caseTotalPriceLabel = document.getElementById('caseTotalPriceLabel');
+    const cs2RollersStack = document.getElementById('cs2RollersStack');
+    const caseDropResult = document.getElementById('caseDropResult');
+    const openStarterCaseBtn = document.getElementById('openStarterCaseBtn');
+    const caseDropsGrid = document.getElementById('caseDropsGrid');
+
+    const hudModeLabel = document.getElementById('hudModeLabel');
+    const hudChanceLabel = document.getElementById('hudChanceLabel');
+
+    const spinBtn = document.getElementById('spinBtn');
+    const pointerOrbit = document.getElementById('pointerOrbit');
+    const chanceCircle = document.getElementById('chanceCircle');
+    const chanceLabel = document.getElementById('chanceLabel');
+    const resultBanner = document.getElementById('resultBanner');
+    const multButtons = document.querySelectorAll('.mult-btn');
+    const totalBalanceEl = document.getElementById('totalBalance');
+    const betInput = document.getElementById('betInput');
+    const giftsGridEl = document.getElementById('giftsGrid');
+    const invCountBadge = document.getElementById('invCountBadge');
+    const syncStatusEl = document.getElementById('syncStatus');
+
+    const userAvatarImg = document.getElementById('userAvatarImg');
+    const userAvatarFallback = document.getElementById('userAvatarFallback');
+    const userNickLabel = document.getElementById('userNickLabel');
+
+    const bindGateModal = document.getElementById('bindGateModal');
+    const tgLoginWidgetBox = document.getElementById('tgLoginWidgetBox');
+
+    const openPrizePickerBtn = document.getElementById('openPrizePickerBtn');
+    const prizePickerModal = document.getElementById('prizePickerModal');
+    const closePrizePickerBtn = document.getElementById('closePrizePickerBtn');
+    const clearPrizeBtn = document.getElementById('clearPrizeBtn');
+    const donePrizePickerBtn = document.getElementById('donePrizePickerBtn');
+    const prizePickerGrid = document.getElementById('prizePickerGrid');
+    const prizePickerHint = document.getElementById('prizePickerHint');
+    const selectedPrizeBadge = document.getElementById('selectedPrizeBadge');
+
+    const inventoryModal = document.getElementById('inventoryModal');
+    const openInventoryBtn = document.getElementById('openInventoryBtn');
+    const closeInventoryBtn = document.getElementById('closeInventoryBtn');
+    const doneInventoryBtn = document.getElementById('doneInventoryBtn');
+
+    const depositModal = document.getElementById('depositModal');
+    const openDepositBtn = document.getElementById('openDepositBtn');
+    const closeDepositBtn = document.getElementById('closeDepositBtn');
+    const closeDepositDoneBtn = document.getElementById('closeDepositDoneBtn');
+
+    const radius = 94;
+    const circumference = 2 * Math.PI * radius;
+    chanceCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+    chanceCircle.style.strokeDashoffset = `${circumference}`;
+
+    function initBannerMedia() {
+      const customSrc = (UPGRADER_BANNER_IMAGE || '').trim();
+      if (customSrc) {
+        upgraderBannerImg.src = customSrc;
+        upgraderBannerImg.onload = () => {
+          upgraderBannerImg.style.display = 'block';
+          upgraderDefaultArt.style.display = 'none';
+        };
+        upgraderBannerImg.onerror = () => {
+          upgraderBannerImg.style.display = 'none';
+          upgraderDefaultArt.style.display = 'flex';
+        };
+      }
+
+      const caseSrc = (FARM_CASE_IMAGE || '').trim();
+      if (caseSrc) {
+        lobbyCaseAvatarImg.src = caseSrc;
+        lobbyCaseAvatarImg.onload = () => {
+          lobbyCaseAvatarImg.style.display = 'block';
+          lobbyCaseDefaultArt.style.display = 'none';
+        };
+        lobbyCaseAvatarImg.onerror = () => {
+          lobbyCaseAvatarImg.style.display = 'none';
+          lobbyCaseDefaultArt.style.display = 'flex';
+        };
+
+        caseScreenAvatarImg.src = caseSrc;
+        caseScreenAvatarImg.onload = () => {
+          caseScreenAvatarImg.style.display = 'block';
+          caseScreenAvatarFallback.style.display = 'none';
+        };
+        caseScreenAvatarImg.onerror = () => {
+          caseScreenAvatarImg.style.display = 'none';
+          caseScreenAvatarFallback.style.display = 'inline';
+        };
+      }
+    }
+
+    function setActiveBottomTab(tab) {
+      if (tab === 'cases') {
+        bottomTabCasesBtn.classList.add('active');
+        bottomTabGamesBtn.classList.remove('active');
+      } else {
+        bottomTabGamesBtn.classList.add('active');
+        bottomTabCasesBtn.classList.remove('active');
+      }
+    }
+
+    function showGamesTab() {
+      if (isSpinning || isOpeningCase) return;
+      setActiveBottomTab('games');
+      gamesTabScreen.classList.remove('hidden');
+      casesTabScreen.classList.add('hidden');
+      casesScreen.classList.add('hidden');
+      upgraderScreen.classList.add('hidden');
+    }
+
+    function showCasesTab() {
+      if (isSpinning || isOpeningCase) return;
+      setActiveBottomTab('cases');
+      casesTabScreen.classList.remove('hidden');
+      gamesTabScreen.classList.add('hidden');
+      casesScreen.classList.add('hidden');
+      upgraderScreen.classList.add('hidden');
+    }
+
+    function showUpgraderScreen() {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      setActiveBottomTab('games');
+      gamesTabScreen.classList.add('hidden');
+      casesTabScreen.classList.add('hidden');
+      casesScreen.classList.add('hidden');
+      upgraderScreen.classList.remove('hidden');
+      syncGameModeUI();
+    }
+
+    function showStarterCaseScreen() {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      setActiveBottomTab('cases');
+      gamesTabScreen.classList.add('hidden');
+      casesTabScreen.classList.add('hidden');
+      upgraderScreen.classList.add('hidden');
+      casesScreen.classList.remove('hidden');
+      buildRollerLines(selectedCaseCount);
+    }
+
+    bottomTabGamesBtn.addEventListener('click', showGamesTab);
+    bottomTabCasesBtn.addEventListener('click', showCasesTab);
+
+    openUpgraderBanner.addEventListener('click', showUpgraderScreen);
+    openUpgraderBanner.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showUpgraderScreen();
+      }
+    });
+
+    openStarterCaseBanner.addEventListener('click', showStarterCaseScreen);
+    openStarterCaseBanner.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showStarterCaseScreen();
+      }
+    });
+
+    backToHomeBtn.addEventListener('click', showGamesTab);
+    backFromCasesBtn.addEventListener('click', showCasesTab);
+
+    function showNotice(text, type = 'warn') {
+      resultBanner.textContent = text;
+      resultBanner.className = `result-banner visible ${type === 'win' ? 'result-win' : type === 'lose' ? 'result-lose' : 'result-warn'}`;
+    }
+
+    function setSyncStatus(text, color = '#64748b') {
+      if (syncStatusEl) {
+        syncStatusEl.textContent = text;
+        syncStatusEl.style.color = color;
+      }
+    }
+
+    function getCleanFirebaseBaseUrl() {
+      return (CLOUD_DB_URL || '').trim().replace(/\/+$/, '');
+    }
+
+    function updateBindGateVisibility() {
+      if (profile && profile.isBound) {
+        bindGateModal.classList.remove('open');
+      } else {
+        bindGateModal.classList.add('open');
+      }
+    }
+
+    function initProfileUI() {
+      if (!profile) {
+        userNickLabel.textContent = 'TG';
+        userAvatarFallback.textContent = 'Т';
+        userAvatarImg.style.display = 'none';
+        userAvatarFallback.style.display = 'inline';
+        return;
+      }
+
+      userNickLabel.textContent = profile.nick;
+      userAvatarFallback.textContent = profile.letter;
+
+      if (profile.photoUrl) {
+        userAvatarImg.src = profile.photoUrl;
+        userAvatarImg.onload = () => {
+          userAvatarImg.style.display = 'block';
+          userAvatarFallback.style.display = 'none';
+        };
+        userAvatarImg.onerror = () => {
+          userAvatarImg.style.display = 'none';
+          userAvatarFallback.style.display = 'inline';
+        };
+      } else {
+        userAvatarImg.style.display = 'none';
+        userAvatarFallback.style.display = 'inline';
+      }
+    }
+
+    function loadLocalBalance() {
+      if (!profile) return INITIAL_BALANCE;
+      const parsed = parseNonNegInt(readLocal(getBalanceKey()));
+      return parsed !== null ? parsed : INITIAL_BALANCE;
+    }
+
+    function loadLocalInventory() {
+      if (!profile) return [];
+      try {
+        const raw = readLocal(getInventoryKey());
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function savePlayerState(bal, inv) {
+      if (!profile) return;
+      const cleanBal = Math.max(0, Math.floor(Number(bal) || 0));
+      const cleanInv = Array.isArray(inv) ? inv : [];
+
+      writeLocal(getBalanceKey(), String(cleanBal));
+      writeLocal(getInventoryKey(), JSON.stringify(cleanInv));
+
+      if (supportsCloudStorage) {
+        try {
+          tg.CloudStorage.setItem(getBalanceKey(), String(cleanBal));
+          tg.CloudStorage.setItem(getInventoryKey(), JSON.stringify(cleanInv));
+        } catch (e) {}
+      }
+
+      const baseUrl = getCleanFirebaseBaseUrl();
+      if (baseUrl) {
+        try {
+          const resp = await fetch(`${baseUrl}/users/${encodeURIComponent(profile.scopeKey)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tgId: profile.tgId,
+              nick: profile.nick,
+              photoUrl: profile.photoUrl || '',
+              balance: cleanBal,
+              inventory: cleanInv,
+              updatedAt: Date.now()
+            })
+          });
+          if (resp.ok) {
+            setSyncStatus('Профиль TG сохранён в Firebase', '#22c55e');
+          } else {
+            setSyncStatus(`Firebase ошибка ${resp.status}`, '#f97316');
+          }
+        } catch (e) {
+          setSyncStatus('Нет связи с Firebase', '#f97316');
+        }
+      }
+    }
+
+    let balance = loadLocalBalance();
+    let inventory = loadLocalInventory();
+    let selectedPrizeGift = null;
+
+    let selectedCaseCount = 1;
+    let selectedChance = 42.5;
+    let selectedMult = 2;
+    let currentRotation = 0;
+    let isSpinning = false;
+    let isOpeningCase = false;
+
+    function getTotalCaseCost(count = selectedCaseCount) {
+      return STARTER_CASE_PRICE * count;
+    }
+
+    function updateCasePriceUI() {
+      const total = getTotalCaseCost(selectedCaseCount);
+      caseTotalPriceLabel.textContent = `${total} ⭐`;
+      openStarterCaseBtn.textContent = selectedCaseCount === 1
+        ? `Открыть за ${total} ⭐`
+        : `Открыть ${selectedCaseCount} шт. за ${total} ⭐`;
+    }
+
+    function getCurrentBet() {
+      const val = Math.floor(Number(betInput.value));
+      return Number.isFinite(val) ? val : MIN_BET;
+    }
+
+    function calculateGiftChance(bet, giftPrice) {
+      const safeBet = Math.max(MIN_BET, Number(bet) || MIN_BET);
+      if (safeBet >= giftPrice) {
+        return 100;
+      }
+      const raw = HOUSE_RTP_PERCENT * (safeBet / giftPrice);
+      const clamped = Math.min(99.9, Math.max(0.01, raw));
+      return Number(clamped.toFixed(2));
+    }
+
+    function formatChanceText(percent) {
+      return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(2).replace(/\.?0+$/, '')}%`;
+    }
+
+    function renderBalanceTexts() {
+      totalBalanceEl.textContent = `${balance} ⭐`;
+    }
+
+    function setAndSaveBalance(newBalance) {
+      balance = Math.max(0, Math.floor(Number(newBalance) || 0));
+      renderBalanceTexts();
+      savePlayerState(balance, inventory);
+    }
+
+    function updateChanceFill(percent, mult = selectedMult) {
+      const numeric = Number(percent);
+      const safePercent = Number.isFinite(numeric) ? Math.min(100, Math.max(0, numeric)) : 0;
+      selectedChance = safePercent;
+      selectedMult = mult;
+      const offset = circumference * (1 - safePercent / 100);
+      chanceCircle.style.strokeDashoffset = String(offset);
+      const formatted = formatChanceText(safePercent);
+      chanceLabel.textContent = formatted;
+      if (hudChanceLabel) hudChanceLabel.textContent = formatted;
+    }
+
+    function syncGameModeUI() {
+      const bet = Math.max(MIN_BET, getCurrentBet());
+      if (selectedPrizeGift) {
+        const dynamicChance = calculateGiftChance(bet, selectedPrizeGift.price);
+        updateChanceFill(dynamicChance);
+        openPrizePickerBtn.textContent = selectedPrizeGift.emoji;
+        openPrizePickerBtn.classList.add('has-prize');
+        selectedPrizeBadge.textContent = `Приз: ${selectedPrizeGift.emoji} ${selectedPrizeGift.name} (${selectedPrizeGift.price} ⭐)`;
+        if (hudModeLabel) hudModeLabel.textContent = `${selectedPrizeGift.emoji} ${selectedPrizeGift.price} ⭐`;
+        multButtons.forEach((b) => (b.disabled = true));
+      } else {
+        openPrizePickerBtn.textContent = '+';
+        openPrizePickerBtn.classList.remove('has-prize');
+        selectedPrizeBadge.textContent = 'Приз: звёзды (нажмите + для выбора подарка)';
+        const activeMultBtn = document.querySelector('.mult-btn.active') || multButtons[0];
+        const multVal = Number(activeMultBtn.dataset.mult);
+        if (hudModeLabel) hudModeLabel.textContent = `${multVal}x звёзды`;
+        updateChanceFill(Number(activeMultBtn.dataset.chance), multVal);
+        if (!isSpinning) {
+          multButtons.forEach((b) => (b.disabled = false));
+        }
+      }
+    }
+
+    function convertGiftToBalance(itemId) {
+      const idx = inventory.findIndex((item) => item.id === itemId);
+      if (idx === -1) return;
+
+      const [gift] = inventory.splice(idx, 1);
+      balance += Number(gift.price) || 0;
+      savePlayerState(balance, inventory);
+      renderBalanceTexts();
+      renderInventoryUIOnly();
+    }
+
+    function renderInventoryUIOnly() {
+      invCountBadge.textContent = inventory.length;
+      giftsGridEl.innerHTML = '';
+
+      if (inventory.length === 0) {
+        giftsGridEl.innerHTML = '<div style="grid-column: 1 / -1; color: #8a94a6; font-size: 13px; text-align: center; padding: 14px;">Инвентарь подарков пуст</div>';
+        return;
+      }
+
+      inventory.forEach((gift) => {
+        const card = document.createElement('div');
+        card.className = 'gift-item';
+        card.style.cursor = 'default';
+
+        const price = Number(gift.price) || 0;
+        card.innerHTML = `
+          <div>
+            <span class="gift-emoji">${gift.emoji || '🎁'}</span>
+            <div class="gift-name">${gift.name}</div>
+          </div>
+          <button type="button" class="convert-btn" data-id="${gift.id}">+${price} ⭐</button>
+        `;
+
+        card.querySelector('.convert-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          convertGiftToBalance(gift.id);
+        });
+
+        giftsGridEl.appendChild(card);
+      });
+    }
+
+    function renderStarterCaseDrops() {
+      caseDropsGrid.innerHTML = '';
+      STARTER_CASE_DROPS.forEach((drop) => {
+        const item = document.createElement('div');
+        item.className = `drop-preview-item ${drop.isRareGift ? 'rare-gift' : ''}`;
+        item.innerHTML = `
+          <span class="drop-preview-emoji">${drop.emoji}</span>
+          <span class="drop-preview-name">${drop.name}</span>
+        `;
+        caseDropsGrid.appendChild(item);
+      });
+    }
+
+    function pickStarterCaseDrop() {
+      const totalWeight = STARTER_CASE_DROPS.reduce((acc, d) => acc + d.weight, 0);
+      let roll = Math.random() * totalWeight;
+      for (const drop of STARTER_CASE_DROPS) {
+        roll -= drop.weight;
+        if (roll <= 0) return drop;
+      }
+      return STARTER_CASE_DROPS[STARTER_CASE_DROPS.length - 1];
+    }
+
+    function createRollerSlotElement(drop) {
+      const el = document.createElement('div');
+      el.className = `cs2-slot-item ${drop.isRareGift ? 'rare-slot' : ''}`;
+      el.innerHTML = `
+        <span class="cs2-slot-emoji">${drop.emoji}</span>
+        <span class="cs2-slot-name">${drop.name}</span>
+      `;
+      return el;
+    }
+
+    function buildRollerLines(count) {
+      cs2RollersStack.className = `cs2-rollers-stack ${count === 1 ? 'single-line' : ''}`;
+      cs2RollersStack.innerHTML = '';
+
+      for (let lineIdx = 0; lineIdx < count; lineIdx++) {
+        const viewport = document.createElement('div');
+        viewport.className = 'cs2-roller-viewport';
+
+        const centerLine = document.createElement('div');
+        centerLine.className = 'cs2-center-line';
+
+        const track = document.createElement('div');
+        track.className = 'cs2-roller-track';
+
+        for (let i = 0; i < 10; i++) {
+          const drop = STARTER_CASE_DROPS[(i + lineIdx) % STARTER_CASE_DROPS.length];
+          track.appendChild(createRollerSlotElement(drop));
+        }
+
+        viewport.appendChild(centerLine);
+        viewport.appendChild(track);
+        cs2RollersStack.appendChild(viewport);
+      }
+    }
+
+    caseCountBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isOpeningCase) return;
+        selectedCaseCount = Number(btn.dataset.count) || 1;
+        caseCountBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        updateCasePriceUI();
+        buildRollerLines(selectedCaseCount);
+        caseDropResult.textContent = 'Нажмите на кейс или кнопку ниже';
+        caseDropResult.className = 'case-drop-result';
+      });
+    });
+
+    function setNavLock(locked) {
+      bottomTabGamesBtn.disabled = locked;
+      bottomTabCasesBtn.disabled = locked;
+      caseCountBtns.forEach((b) => (b.disabled = locked));
+      caseImageTriggerBtn.disabled = locked;
+    }
+
+    function triggerStarterCaseOpen() {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      if (isOpeningCase) return;
+
+      const totalCost = getTotalCaseCost(selectedCaseCount);
+      if (balance < totalCost) {
+        caseDropResult.textContent = `Нужно минимум ${totalCost} ⭐ для открытия`;
+        caseDropResult.className = 'case-drop-result warn-drop';
+        return;
+      }
+
+      setAndSaveBalance(balance - totalCost);
+
+      isOpeningCase = true;
+      setNavLock(true);
+      openStarterCaseBtn.disabled = true;
+      backFromCasesBtn.disabled = true;
+      caseDropResult.textContent = selectedCaseCount > 1
+        ? `Крутим ${selectedCaseCount} линии...`
+        : 'Крутим кейс...';
+      caseDropResult.className = 'case-drop-result stars-drop';
+
+      const lineCount = selectedCaseCount;
+      const totalSlots = 44;
+      const winningIndex = 36;
+      const slotWidth = lineCount === 1 ? 102 : 90;
+      const wonDrops = [];
+
+      buildRollerLines(lineCount);
+      const tracks = cs2RollersStack.querySelectorAll('.cs2-roller-track');
+      const viewports = cs2RollersStack.querySelectorAll('.cs2-roller-viewport');
+
+      tracks.forEach((track, idx) => {
+        const wonDrop = pickStarterCaseDrop();
+        wonDrops.push(wonDrop);
+        track.style.transition = 'none';
+        track.style.transform = 'translate3d(0, 0, 0)';
+        track.innerHTML = '';
+
+        for (let i = 0; i < totalSlots; i++) {
+          const slotDrop = i === winningIndex
+            ? wonDrop
+            : STARTER_CASE_DROPS[Math.floor(Math.random() * STARTER_CASE_DROPS.length)];
+          track.appendChild(createRollerSlotElement(slotDrop));
+        }
+
+        const viewportWidth = viewports[idx]?.clientWidth || 360;
+        const jitter = (Math.random() - 0.5) * 26;
+        const targetOffset = (winningIndex * slotWidth) + (slotWidth / 2) - (viewportWidth / 2) + jitter;
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const duration = 3.3 + idx * 0.14;
+            track.style.transition = `transform ${duration}s cubic-bezier(0.08, 0.86, 0.18, 1)`;
+            track.style.transform = `translate3d(-${Math.max(0, targetOffset)}px, 0, 0)`;
+          });
+        });
+      });
+
+      const maxWaitMs = 3450 + (lineCount - 1) * 140;
+
+      setTimeout(() => {
+        let addedStars = 0;
+        const wonGiftNames = [];
+
+        wonDrops.forEach((drop) => {
+          if (drop.type === 'gift') {
+            inventory.push({
+              id: `${drop.giftId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: drop.name,
+              emoji: drop.emoji,
+              price: drop.price
+            });
+            wonGiftNames.push(`${drop.emoji} ${drop.name}`);
+          } else {
+            addedStars += Number(drop.stars) || 0;
+          }
+        });
+
+        if (addedStars > 0) {
+          balance += addedStars;
+        }
+        savePlayerState(balance, inventory);
+        renderInventoryUIOnly();
+        renderBalanceTexts();
+
+        if (wonGiftNames.length > 0 && addedStars > 0) {
+          caseDropResult.textContent = `Дроп: ${wonGiftNames.join(', ')} и +${addedStars} ⭐`;
+          caseDropResult.className = 'case-drop-result';
+        } else if (wonGiftNames.length > 0) {
+          caseDropResult.textContent = `Выпало: ${wonGiftNames.join(', ')}`;
+          caseDropResult.className = 'case-drop-result';
+        } else {
+          caseDropResult.textContent = `Выпало ${addedStars} ⭐ на баланс`;
+          caseDropResult.className = 'case-drop-result stars-drop';
+        }
+
+        isOpeningCase = false;
+        setNavLock(false);
+        openStarterCaseBtn.disabled = false;
+        backFromCasesBtn.disabled = false;
+      }, maxWaitMs);
+    }
+
+    openStarterCaseBtn.addEventListener('click', triggerStarterCaseOpen);
+    caseImageTriggerBtn.addEventListener('click', triggerStarterCaseOpen);
+
+    function renderPrizePicker() {
+      const bet = Math.max(MIN_BET, getCurrentBet());
+      prizePickerHint.textContent = `Ваша ставка: ${bet} ⭐. Ставка равна цене подарка — 100%, ниже — шанс уменьшается:`;
+      prizePickerGrid.innerHTML = '';
+
+      CATALOG_GIFTS.forEach((gift) => {
+        const card = document.createElement('div');
+        const isSelected = selectedPrizeGift?.id === gift.id;
+        const giftChance = calculateGiftChance(bet, gift.price);
+        card.className = `gift-item ${isSelected ? 'active-prize' : ''}`;
+        card.innerHTML = `
+          <span class="gift-emoji">${gift.emoji}</span>
+          <div class="gift-name">${gift.name}</div>
+          <div class="gift-cost">${gift.price} ⭐</div>
+          <div class="gift-chance-tag">${formatChanceText(giftChance)}</div>
+        `;
+        card.addEventListener('click', () => {
+          selectedPrizeGift = isSelected ? null : gift;
+          syncGameModeUI();
+          renderPrizePicker();
+        });
+        prizePickerGrid.appendChild(card);
+      });
+    }
+
+    async function hydrateAndSyncProfile() {
+      if (!profile || !profile.isBound) {
+        setSyncStatus('Требуется привязка Telegram', '#f97316');
+        return;
+      }
+
+      const baseUrl = getCleanFirebaseBaseUrl();
+      if (baseUrl) {
+        try {
+          const res = await fetch(`${baseUrl}/users/${encodeURIComponent(profile.scopeKey)}.json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object') {
+              const dbBal = parseNonNegInt(data.balance);
+              if (dbBal !== null) {
+                balance = dbBal;
+                writeLocal(getBalanceKey(), String(balance));
+                renderBalanceTexts();
+              }
+              if (Array.isArray(data.inventory)) {
+                inventory = data.inventory;
+                writeLocal(getInventoryKey(), JSON.stringify(inventory));
+                renderInventoryUIOnly();
+              }
+              setSyncStatus('Профиль TG сохранён в Firebase', '#22c55e');
+              return;
+            }
+          } else {
+            setSyncStatus(`Firebase ошибка ${res.status}`, '#f97316');
+          }
+        } catch (e) {
+          setSyncStatus('Нет связи с Firebase', '#f97316');
+        }
+      }
+
+      await savePlayerState(balance, inventory);
+    }
+
+    window.onTelegramAuthCallback = async function(tgUserData) {
+      if (!tgUserData || !tgUserData.id) return;
+      writeLocal('eternityup_bound_tg_user', JSON.stringify(tgUserData));
+      profile = formatTgUserProfile(tgUserData);
+      balance = loadLocalBalance();
+      inventory = loadLocalInventory();
+
+      initProfileUI();
+      updateBindGateVisibility();
+      renderBalanceTexts();
+      renderInventoryUIOnly();
+      syncGameModeUI();
+      await hydrateAndSyncProfile();
+    };
+
+    function mountTelegramLoginWidget() {
+      tgLoginWidgetBox.innerHTML = '';
+      const cleanBot = (BOT_USERNAME || '').replace(/^@+/, '').trim();
+      if (!cleanBot) {
+        tgLoginWidgetBox.innerHTML = '<div style="font-size:11px;color:#f97316;text-align:center;">Не задан username бота</div>';
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://telegram.org/js/telegram-widget.js?22';
+      script.setAttribute('data-telegram-login', cleanBot);
+      script.setAttribute('data-size', 'large');
+      script.setAttribute('data-request-access', 'write');
+      script.setAttribute('data-onauth', 'onTelegramAuthCallback(user)');
+      tgLoginWidgetBox.appendChild(script);
+    }
+
+    betInput.addEventListener('input', () => {
+      if (selectedPrizeGift) syncGameModeUI();
+    });
+
+    betInput.addEventListener('change', () => {
+      if (getCurrentBet() < MIN_BET) betInput.value = MIN_BET;
+      syncGameModeUI();
+    });
+
+    multButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!profile || !profile.isBound || isSpinning || selectedPrizeGift) return;
+        multButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateChanceFill(Number(btn.dataset.chance), Number(btn.dataset.mult));
+        if (hudModeLabel) hudModeLabel.textContent = `${Number(btn.dataset.mult)}x звёзды`;
+        resultBanner.classList.remove('visible');
+      });
+    });
+
+    openPrizePickerBtn.addEventListener('click', () => {
+      if (!profile || !profile.isBound || isSpinning) return;
+      if (getCurrentBet() < MIN_BET) betInput.value = MIN_BET;
+      renderPrizePicker();
+      prizePickerModal.classList.add('open');
+    });
+
+    clearPrizeBtn.addEventListener('click', () => {
+      selectedPrizeGift = null;
+      syncGameModeUI();
+      renderPrizePicker();
+    });
+
+    [closePrizePickerBtn, donePrizePickerBtn].forEach((btn) => {
+      btn.addEventListener('click', () => prizePickerModal.classList.remove('open'));
+    });
+
+    openInventoryBtn.addEventListener('click', () => {
+      if (!profile || !profile.isBound) return;
+      renderInventoryUIOnly();
+      inventoryModal.classList.add('open');
+    });
+
+    [closeInventoryBtn, doneInventoryBtn].forEach((btn) => {
+      btn.addEventListener('click', () => inventoryModal.classList.remove('open'));
+    });
+
+    openDepositBtn.addEventListener('click', () => {
+      if (!profile || !profile.isBound) return;
+      depositModal.classList.add('open');
+    });
+    [closeDepositBtn, closeDepositDoneBtn].forEach((btn) => {
+      btn.addEventListener('click', () => depositModal.classList.remove('open'));
+    });
+
+    spinBtn.addEventListener('click', () => {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      if (isSpinning) return;
+
+      const bet = getCurrentBet();
+      if (bet < MIN_BET) {
+        betInput.value = MIN_BET;
+        syncGameModeUI();
+        showNotice(`Минимальная ставка — ${MIN_BET} ⭐`, 'warn');
+        return;
+      }
+      if (bet > balance) {
+        showNotice('Недостаточно звёзд на балансе', 'warn');
+        return;
+      }
+
+      setAndSaveBalance(balance - bet);
+
+      isSpinning = true;
+      setNavLock(true);
+      spinBtn.disabled = true;
+      betInput.disabled = true;
+      openPrizePickerBtn.disabled = true;
+      backToHomeBtn.disabled = true;
+      multButtons.forEach((b) => (b.disabled = true));
+      resultBanner.classList.remove('visible');
+
+      const extraSpins = 360 * 5;
+      const randomAngle = selectedChance >= 100
+        ? Math.random() * 359.9
+        : Math.random() * 360;
+      currentRotation += extraSpins + randomAngle;
+
+      pointerOrbit.style.transition = 'transform 3s cubic-bezier(0.12, 0.85, 0.25, 1)';
+      pointerOrbit.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        isSpinning = false;
+        setNavLock(false);
+        spinBtn.disabled = false;
+        betInput.disabled = false;
+        openPrizePickerBtn.disabled = false;
+        backToHomeBtn.disabled = false;
+
+        const finalAngle = ((currentRotation % 360) + 360) % 360;
+        const winMaxAngle = (selectedChance / 100) * 360;
+
+        if (selectedChance >= 100 || finalAngle <= winMaxAngle) {
+          if (selectedPrizeGift) {
+            inventory.push({
+              id: `${selectedPrizeGift.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: selectedPrizeGift.name,
+              emoji: selectedPrizeGift.emoji,
+              price: selectedPrizeGift.price
+            });
+            savePlayerState(balance, inventory);
+            renderInventoryUIOnly();
+            showNotice(`Выигрыш: ${selectedPrizeGift.emoji}`, 'win');
+          } else {
+            setAndSaveBalance(balance + bet * selectedMult);
+            showNotice('Выйгрыш', 'win');
+          }
+        } else {
+          showNotice('Проигрыш', 'lose');
+        }
+
+        savePlayerState(balance, inventory);
+        renderBalanceTexts();
+        syncGameModeUI();
+      }, 3000);
+    });
+
+    initBannerMedia();
+    initProfileUI();
+    updateBindGateVisibility();
+    renderBalanceTexts();
+    renderInventoryUIOnly();
+    renderStarterCaseDrops();
+    updateCasePriceUI();
+    buildRollerLines(selectedCaseCount);
+    syncGameModeUI();
+    if (!profile || !profile.isBound) {
+      mountTelegramLoginWidget();
+    } else {
+      hydrateAndSyncProfile();
+    }
+  </script>
+
+</body>
+</html>
