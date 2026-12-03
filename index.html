@@ -51,7 +51,6 @@
       padding: 66px 12px 16px;
     }
 
-    /* Обновлённое верхнее табло */
     .top-bar {
       position: absolute;
       top: 10px;
@@ -203,7 +202,7 @@
     }
 
     .lobby-wrapper {
-      gap: 14px;
+      gap: 12px;
       padding-top: 6px;
     }
 
@@ -252,12 +251,16 @@
     .banner-media {
       position: relative;
       width: 100%;
-      height: 210px;
+      height: 152px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       background: radial-gradient(circle at 50% 42%, rgba(34, 197, 94, 0.22) 0%, rgba(255, 208, 0, 0.12) 38%, rgba(11, 13, 16, 0.95) 78%);
+    }
+
+    .cases-banner-card .banner-media {
+      background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.22) 0%, rgba(255, 208, 0, 0.14) 42%, rgba(11, 13, 16, 0.95) 80%);
     }
 
     .banner-custom-img {
@@ -272,37 +275,42 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
     }
 
     .banner-art-ring {
-      width: 112px;
-      height: 112px;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
-      border: 8px solid #22c55e;
-      box-shadow: 0 0 26px rgba(34, 197, 94, 0.45), inset 0 0 16px rgba(255, 208, 0, 0.25);
+      border: 6px solid #22c55e;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.4), inset 0 0 14px rgba(255, 208, 0, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 38px;
+      font-size: 30px;
       background: #12161f;
+    }
+
+    .cases-banner-card .banner-art-ring {
+      border-color: #38bdf8;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), inset 0 0 14px rgba(255, 208, 0, 0.2);
     }
 
     .banner-pill {
       background: rgba(255, 208, 0, 0.15);
       border: 1px solid rgba(255, 208, 0, 0.45);
       color: #ffd000;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       text-transform: uppercase;
       letter-spacing: 0.6px;
     }
 
     .banner-footer {
-      padding: 14px 16px;
+      padding: 12px 15px;
       background: #141820;
       border-top: 1px solid #242b38;
       display: flex;
@@ -312,13 +320,13 @@
     }
 
     .banner-footer-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: #ffffff;
     }
 
     .banner-footer-desc {
-      font-size: 12px;
+      font-size: 11px;
       color: #94a3b8;
       margin-top: 2px;
     }
@@ -328,13 +336,12 @@
       color: #111317;
       font-size: 12px;
       font-weight: 800;
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 10px;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
-    /* Страница апгрейдера и обновлённые табло внутри неё */
     .app-wrapper {
       width: 100%;
       display: flex;
@@ -412,6 +419,158 @@
 
     .hud-chip-val.chance-accent {
       color: #22c55e;
+    }
+
+    /* Экран Начального кейса */
+    .case-showcase-card {
+      width: 100%;
+      background: linear-gradient(160deg, #161c28 0%, #10141c 100%);
+      border: 1px solid #283244;
+      border-radius: 18px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .case-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .case-price-pill {
+      background: rgba(255, 208, 0, 0.14);
+      border: 1px solid rgba(255, 208, 0, 0.45);
+      color: #ffd000;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .case-box-stage {
+      width: 120px;
+      height: 120px;
+      border-radius: 22px;
+      background: radial-gradient(circle, #1e2738 0%, #10141d 100%);
+      border: 2px solid #2f3b52;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      box-shadow: inset 0 0 22px rgba(255, 208, 0, 0.14), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .case-box-stage.opening {
+      animation: caseShake 0.42s ease-in-out infinite;
+    }
+
+    @keyframes caseShake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-7deg) scale(1.05); }
+      50% { transform: rotate(7deg) scale(1.08); }
+      75% { transform: rotate(-5deg) scale(1.04); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .case-drop-result {
+      min-height: 26px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      color: #2ecc71;
+    }
+
+    .case-drop-result.stars-drop {
+      color: #ffd000;
+    }
+
+    .case-drop-result.warn-drop {
+      color: #f97316;
+      font-size: 12px;
+    }
+
+    .case-open-btn {
+      width: 100%;
+      max-width: 300px;
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 184, 0, 0.28);
+    }
+
+    .case-open-btn:disabled,
+    .back-home-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .case-drops-panel {
+      width: 100%;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .case-drops-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .case-drops-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .drop-preview-item {
+      background: #0d1016;
+      border: 1px solid #222938;
+      border-radius: 10px;
+      padding: 8px 5px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .drop-preview-item.rare-gift {
+      border-color: rgba(255, 208, 0, 0.55);
+      background: rgba(255, 208, 0, 0.08);
+    }
+
+    .drop-preview-emoji {
+      font-size: 20px;
+    }
+
+    .drop-preview-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .drop-preview-chance {
+      font-size: 9px;
+      font-weight: 700;
+      color: #8a94a6;
     }
 
     .result-banner {
@@ -671,8 +830,7 @@
 
     .spin-btn:disabled,
     .bet-input:disabled,
-    .prize-plus-btn:disabled,
-    .back-home-btn:disabled {
+    .prize-plus-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
@@ -880,7 +1038,6 @@
 <body>
 
   <div class="mobile-shell" id="mobileShell">
-    <!-- Обновлённое верхнее табло -->
     <div class="top-bar">
       <div class="balance-card">
         <div class="balance-meta">
@@ -904,7 +1061,7 @@
       </div>
     </div>
 
-    <!-- Главная страница (лобби) с кликабельной картинкой для перехода в Апгрейдер -->
+    <!-- Главная страница (лобби) -->
     <div class="screen-view lobby-wrapper" id="homeScreen">
       <div class="lobby-header">
         <div class="lobby-title">EternityUP</div>
@@ -927,12 +1084,62 @@
           <span class="banner-play-chip">Играть →</span>
         </div>
       </div>
+
+      <div class="upgrader-banner-card cases-banner-card" id="openCasesBanner" role="button" tabindex="0" aria-label="Открыть Кейсы">
+        <div class="banner-media">
+          <div class="banner-default-art">
+            <div class="banner-art-ring">📦</div>
+            <span class="banner-pill">Начальный кейс • 10 ⭐</span>
+          </div>
+        </div>
+        <div class="banner-footer">
+          <div>
+            <div class="banner-footer-title">Кейсы</div>
+            <div class="banner-footer-desc">Открывай кейсы и выбивай подарки или звёзды</div>
+          </div>
+          <span class="banner-play-chip">Кейсы →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Страница Начального кейса -->
+    <div class="screen-view hidden" id="casesScreen">
+      <div class="app-wrapper">
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backFromCasesBtn">← На главную</button>
+
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Кейс</span>
+              <span class="hud-chip-val">Начальный</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Цена</span>
+              <span class="hud-chip-val chance-accent">10 ⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="case-showcase-card">
+          <div class="case-title">Начальный кейс</div>
+          <div class="case-price-pill">Открытие: 10 ⭐</div>
+
+          <div class="case-box-stage" id="caseBoxStage">📦</div>
+          <div class="case-drop-result" id="caseDropResult">Нажмите кнопку ниже, чтобы открыть</div>
+
+          <button type="button" class="case-open-btn" id="openStarterCaseBtn">Открыть за 10 ⭐</button>
+        </div>
+
+        <div class="case-drops-panel">
+          <div class="case-drops-title">Содержимое кейса (макс. 1 подарок)</div>
+          <div class="case-drops-grid" id="caseDropsGrid"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Страница Апгрейдера -->
     <div class="screen-view hidden" id="upgraderScreen">
       <div class="app-wrapper">
-        <!-- Обновлённое табло на странице апгрейдера -->
         <div class="upgrader-hud-bar">
           <button type="button" class="back-home-btn" id="backToHomeBtn">← На главную</button>
 
@@ -1084,6 +1291,17 @@
     const MIN_BET = 15;
     const HOUSE_RTP_PERCENT = 85;
     const INITIAL_BALANCE = 100;
+
+    // Настройки Начального кейса (цена 10 ⭐, макс. приз — 1 Мишка или 1 Сердечко, остальное — звёзды на баланс)
+    const STARTER_CASE_PRICE = 10;
+    const STARTER_CASE_DROPS = [
+      { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', chance: 35, isRareGift: false },
+      { type: 'stars', stars: 6, name: '6 ⭐', emoji: '🌟', chance: 30, isRareGift: false },
+      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '💫', chance: 15, isRareGift: false },
+      { type: 'stars', stars: 15, name: '15 ⭐', emoji: '✨', chance: 10, isRareGift: false },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, chance: 5, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердечко', emoji: '💝', price: 15, chance: 5, isRareGift: true }
+    ];
 
     // Username Telegram-бота без @
     const BOT_USERNAME = 'EternityUP_bot';
@@ -1261,11 +1479,19 @@
     ];
 
     const homeScreen = document.getElementById('homeScreen');
+    const casesScreen = document.getElementById('casesScreen');
     const upgraderScreen = document.getElementById('upgraderScreen');
     const openUpgraderBanner = document.getElementById('openUpgraderBanner');
+    const openCasesBanner = document.getElementById('openCasesBanner');
     const upgraderBannerImg = document.getElementById('upgraderBannerImg');
     const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
     const backToHomeBtn = document.getElementById('backToHomeBtn');
+    const backFromCasesBtn = document.getElementById('backFromCasesBtn');
+
+    const caseBoxStage = document.getElementById('caseBoxStage');
+    const caseDropResult = document.getElementById('caseDropResult');
+    const openStarterCaseBtn = document.getElementById('openStarterCaseBtn');
+    const caseDropsGrid = document.getElementById('caseDropsGrid');
 
     const hudModeLabel = document.getElementById('hudModeLabel');
     const hudChanceLabel = document.getElementById('hudChanceLabel');
@@ -1328,8 +1554,9 @@
     }
 
     function showHomeScreen() {
-      if (isSpinning) return;
+      if (isSpinning || isOpeningCase) return;
       upgraderScreen.classList.add('hidden');
+      casesScreen.classList.add('hidden');
       homeScreen.classList.remove('hidden');
     }
 
@@ -1339,8 +1566,19 @@
         return;
       }
       homeScreen.classList.add('hidden');
+      casesScreen.classList.add('hidden');
       upgraderScreen.classList.remove('hidden');
       syncGameModeUI();
+    }
+
+    function showCasesScreen() {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      homeScreen.classList.add('hidden');
+      upgraderScreen.classList.add('hidden');
+      casesScreen.classList.remove('hidden');
     }
 
     openUpgraderBanner.addEventListener('click', showUpgraderScreen);
@@ -1350,7 +1588,17 @@
         showUpgraderScreen();
       }
     });
+
+    openCasesBanner.addEventListener('click', showCasesScreen);
+    openCasesBanner.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showCasesScreen();
+      }
+    });
+
     backToHomeBtn.addEventListener('click', showHomeScreen);
+    backFromCasesBtn.addEventListener('click', showHomeScreen);
 
     function showNotice(text, type = 'warn') {
       resultBanner.textContent = text;
@@ -1471,6 +1719,7 @@
     let selectedMult = 2;
     let currentRotation = 0;
     let isSpinning = false;
+    let isOpeningCase = false;
 
     function getCurrentBet() {
       const val = Math.floor(Number(betInput.value));
@@ -1579,6 +1828,84 @@
         giftsGridEl.appendChild(card);
       });
     }
+
+    function renderStarterCaseDrops() {
+      caseDropsGrid.innerHTML = '';
+      STARTER_CASE_DROPS.forEach((drop) => {
+        const item = document.createElement('div');
+        item.className = `drop-preview-item ${drop.isRareGift ? 'rare-gift' : ''}`;
+        item.innerHTML = `
+          <span class="drop-preview-emoji">${drop.emoji}</span>
+          <span class="drop-preview-name">${drop.name}</span>
+          <span class="drop-preview-chance">${drop.chance}%</span>
+        `;
+        caseDropsGrid.appendChild(item);
+      });
+    }
+
+    function pickStarterCaseDrop() {
+      const totalWeight = STARTER_CASE_DROPS.reduce((acc, d) => acc + d.chance, 0);
+      let roll = Math.random() * totalWeight;
+      for (const drop of STARTER_CASE_DROPS) {
+        roll -= drop.chance;
+        if (roll <= 0) return drop;
+      }
+      return STARTER_CASE_DROPS[0];
+    }
+
+    openStarterCaseBtn.addEventListener('click', () => {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      if (isOpeningCase) return;
+
+      if (balance < STARTER_CASE_PRICE) {
+        caseDropResult.textContent = `Нужно минимум ${STARTER_CASE_PRICE} ⭐ для открытия`;
+        caseDropResult.className = 'case-drop-result warn-drop';
+        return;
+      }
+
+      setAndSaveBalance(balance - STARTER_CASE_PRICE);
+
+      isOpeningCase = true;
+      openStarterCaseBtn.disabled = true;
+      backFromCasesBtn.disabled = true;
+      caseBoxStage.textContent = '📦';
+      caseBoxStage.classList.add('opening');
+      caseDropResult.textContent = 'Открываем кейс...';
+      caseDropResult.className = 'case-drop-result stars-drop';
+
+      const wonDrop = pickStarterCaseDrop();
+
+      setTimeout(() => {
+        caseBoxStage.classList.remove('opening');
+
+        if (wonDrop.type === 'gift') {
+          caseBoxStage.textContent = wonDrop.emoji;
+          inventory.push({
+            id: `${wonDrop.giftId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: wonDrop.name,
+            emoji: wonDrop.emoji,
+            price: wonDrop.price
+          });
+          savePlayerState(balance, inventory);
+          renderInventoryUIOnly();
+          caseDropResult.textContent = `Выпал подарок: ${wonDrop.emoji} ${wonDrop.name}!`;
+          caseDropResult.className = 'case-drop-result';
+        } else {
+          caseBoxStage.textContent = wonDrop.emoji;
+          setAndSaveBalance(balance + wonDrop.stars);
+          caseDropResult.textContent = `Выпало ${wonDrop.stars} ⭐ на баланс`;
+          caseDropResult.className = 'case-drop-result stars-drop';
+        }
+
+        renderBalanceTexts();
+        isOpeningCase = false;
+        openStarterCaseBtn.disabled = false;
+        backFromCasesBtn.disabled = false;
+      }, 1100);
+    });
 
     function renderPrizePicker() {
       const bet = Math.max(MIN_BET, getCurrentBet());
@@ -1809,6 +2136,7 @@
     updateBindGateVisibility();
     renderBalanceTexts();
     renderInventoryUIOnly();
+    renderStarterCaseDrops();
     syncGameModeUI();
     if (!profile || !profile.isBound) {
       mountTelegramLoginWidget();
