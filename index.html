@@ -4030,6 +4030,314 @@
   });
 })();
 </script>
+<script>
+(function () {
+  // Удаляем игру с машинами, если она была на странице
+  const crossyBanner = document.getElementById('openCrossyBanner');
+  if (crossyBanner) crossyBanner.remove();
+  const crossyScreen = document.getElementById('crossyScreen');
+  if (crossyScreen) crossyScreen.remove();
 
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `
+    .eternity-stats-banner .banner-media {
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.25) 0%, rgba(255, 208, 0, 0.14) 50%, rgba(11, 13, 16, 0.96) 86%);
+    }
+    .eternity-stats-banner .banner-art-ring {
+      border-color: #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.42), inset 0 0 12px rgba(255, 208, 0, 0.2);
+    }
+    .eternity-stats-panel {
+      width: 100%;
+      background: linear-gradient(160deg, #161c28 0%, #10141d 100%);
+      border: 1px solid #283246;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+    }
+    .eternity-stats-header {
+      text-align: center;
+    }
+    .eternity-stats-heading {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .eternity-stats-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .eternity-stats-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    .eternity-stat-box {
+      background: #0d1118;
+      border: 1px solid #232c3d;
+      border-radius: 14px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+    }
+    .eternity-stat-emoji {
+      font-size: 24px;
+      line-height: 1;
+    }
+    .eternity-stat-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffd000;
+      line-height: 1.1;
+    }
+    .eternity-stat-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.25;
+    }
+    .eternity-refresh-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245, 184, 0, 0.25);
+    }
+  `;
+  document.head.appendChild(styleEl);
+
+  const STORAGE_KEY = 'eternityUpGameStats_v1';
+  const counters = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      return {
+        casesOpened: Number(saved.casesOpened) || 0,
+        upgradesPlayed: Number(saved.upgradesPlayed) || 0
+      };
+    } catch (_) {
+      return { casesOpened: 0, upgradesPlayed: 0 };
+    }
+  })();
+
+  function saveCounters() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(counters));
+    } catch (_) {}
+  }
+
+  const gamesGrid =
+    document.querySelector('#gamesTabScreen .square-cards-grid') ||
+    document.querySelector('.square-cards-grid');
+  const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
+
+  // Карточка новой игры «Статистика EternityUP»
+  const statsGameCard = document.createElement('div');
+  statsGameCard.className = 'upgrader-banner-card eternity-stats-banner';
+  statsGameCard.id = 'openEternityStatsBanner';
+  statsGameCard.setAttribute('role', 'button');
+  statsGameCard.setAttribute('tabindex', '0');
+  statsGameCard.setAttribute('aria-label', 'Открыть Статистика EternityUP');
+  statsGameCard.innerHTML = `
+    <div class="banner-media">
+      <div class="banner-default-art">
+        <div class="banner-art-ring">📊</div>
+        <span class="banner-pill">Все игроки</span>
+      </div>
+    </div>
+    <div class="banner-footer">
+      <div style="min-width: 0;">
+        <div class="banner-footer-title">Статистика EternityUP</div>
+        <div class="banner-footer-desc">Кейсы и апгрейды</div>
+      </div>
+      <span class="banner-play-chip">→</span>
+    </div>
+  `;
+  if (gamesGrid) gamesGrid.appendChild(statsGameCard);
+
+  // Экран игры «Статистика EternityUP»
+  const statsGameScreen = document.createElement('div');
+  statsGameScreen.className = 'screen-view hidden';
+  statsGameScreen.id = 'eternityStatsScreen';
+  statsGameScreen.innerHTML = `
+    <div class="app-wrapper">
+      <div class="upgrader-hud-bar">
+        <button type="button" class="back-home-btn" id="backFromEternityStatsBtn">← К играм</button>
+        <div class="hud-stats-group">
+          <div class="hud-chip">
+            <span class="hud-chip-label">Режим</span>
+            <span class="hud-chip-val chance-accent">Статистика EternityUP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="eternity-stats-panel">
+        <div class="eternity-stats-header">
+          <div class="eternity-stats-heading">Статистика EternityUP</div>
+          <div class="eternity-stats-sub">Общие показатели всех игроков</div>
+        </div>
+
+        <div class="eternity-stats-cards">
+          <div class="eternity-stat-box">
+            <span class="eternity-stat-emoji">📦</span>
+            <span class="eternity-stat-value" id="eternityCasesCount">0</span>
+            <span class="eternity-stat-title">Открыто кейсов всех игроков</span>
+          </div>
+          <div class="eternity-stat-box">
+            <span class="eternity-stat-emoji">⚡</span>
+            <span class="eternity-stat-value" id="eternityUpgradesCount">0</span>
+            <span class="eternity-stat-title">Сыграно апгрейдов всех игроков</span>
+          </div>
+        </div>
+
+        <button type="button" class="eternity-refresh-btn" id="refreshEternityStatsBtn">Обновить данные</button>
+      </div>
+    </div>
+  `;
+  (gamesScreen.parentElement || document.body).appendChild(statsGameScreen);
+
+  const casesCountEl = document.getElementById('eternityCasesCount');
+  const upgradesCountEl = document.getElementById('eternityUpgradesCount');
+  const backBtn = document.getElementById('backFromEternityStatsBtn');
+  const refreshBtn = document.getElementById('refreshEternityStatsBtn');
+
+  function renderCounters() {
+    if (casesCountEl) {
+      casesCountEl.textContent = Number(counters.casesOpened || 0).toLocaleString('ru-RU');
+    }
+    if (upgradesCountEl) {
+      upgradesCountEl.textContent = Number(counters.upgradesPlayed || 0).toLocaleString('ru-RU');
+    }
+  }
+
+  let globalDocRef = null;
+
+  function syncFromFirestoreOnce() {
+    if (!globalDocRef || typeof globalDocRef.get !== 'function') return;
+    globalDocRef.get().then((snap) => {
+      if (!snap || !snap.exists) return;
+      const data = snap.data() || {};
+      if (typeof data.casesOpened === 'number') counters.casesOpened = data.casesOpened;
+      if (typeof data.upgradesPlayed === 'number') counters.upgradesPlayed = data.upgradesPlayed;
+      else if (typeof data.upgrades === 'number') counters.upgradesPlayed = data.upgrades;
+      saveCounters();
+      renderCounters();
+    }).catch(() => {});
+  }
+
+  function bindFirestore() {
+    try {
+      const firestoreDb =
+        typeof db !== 'undefined' && db
+          ? db
+          : window.firebase && firebase.apps && firebase.apps.length
+            ? firebase.firestore()
+            : null;
+      if (!firestoreDb || typeof firestoreDb.collection !== 'function') return;
+
+      globalDocRef = firestoreDb.collection('stats').doc('global');
+      if (typeof globalDocRef.onSnapshot === 'function') {
+        globalDocRef.onSnapshot((snap) => {
+          if (!snap || !snap.exists) return;
+          const data = snap.data() || {};
+          if (typeof data.casesOpened === 'number') counters.casesOpened = data.casesOpened;
+          if (typeof data.upgradesPlayed === 'number') counters.upgradesPlayed = data.upgradesPlayed;
+          else if (typeof data.upgrades === 'number') counters.upgradesPlayed = data.upgrades;
+          saveCounters();
+          renderCounters();
+        });
+      }
+    } catch (_) {}
+  }
+
+  function incrementCounter(field, amount = 1) {
+    counters[field] = Math.max(0, (Number(counters[field]) || 0) + amount);
+    saveCounters();
+    renderCounters();
+
+    if (
+      globalDocRef &&
+      window.firebase &&
+      window.firebase.firestore &&
+      window.firebase.firestore.FieldValue
+    ) {
+      globalDocRef
+        .set({ [field]: window.firebase.firestore.FieldValue.increment(amount) }, { merge: true })
+        .catch(() => {});
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const btn = target.closest('button, [role="button"]');
+    if (!btn || btn.disabled) return;
+    if (
+      btn.id === 'openEternityStatsBanner' ||
+      btn.id === 'backFromEternityStatsBtn' ||
+      btn.id === 'refreshEternityStatsBtn'
+    ) {
+      return;
+    }
+
+    const id = (btn.id || '').toLowerCase();
+    const text = (btn.textContent || '').toLowerCase();
+
+    if (id.includes('case') && (id.includes('open') || text.includes('открыть'))) {
+      const activeCount = document.querySelector('.count-btn.active');
+      const qty = activeCount ? Math.max(1, parseInt(activeCount.textContent, 10) || 1) : 1;
+      incrementCounter('casesOpened', qty);
+      return;
+    }
+
+    if (id.includes('upgrade') || id.includes('upg') || text.includes('апгрейд')) {
+      incrementCounter('upgradesPlayed', 1);
+    }
+  }, true);
+
+  function openStatsScreen() {
+    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
+    document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
+    statsGameScreen.classList.remove('hidden');
+    syncFromFirestoreOnce();
+    renderCounters();
+  }
+
+  statsGameCard.addEventListener('click', openStatsScreen);
+  statsGameCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openStatsScreen();
+    }
+  });
+
+  backBtn.addEventListener('click', () => {
+    statsGameScreen.classList.add('hidden');
+    if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
+  });
+
+  refreshBtn.addEventListener('click', () => {
+    syncFromFirestoreOnce();
+    renderCounters();
+  });
+
+  setTimeout(bindFirestore, 600);
+  renderCounters();
+})();
+</script>
 </body>
 </html>
