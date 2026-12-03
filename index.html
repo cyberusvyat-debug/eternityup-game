@@ -388,7 +388,6 @@
       flex-shrink: 0;
     }
 
-    /* Кликабельная картинка кейса и некликабельная белая подпись снизу */
     .case-tile-stack {
       width: fit-content;
       max-width: 100%;
@@ -592,7 +591,6 @@
       color: #22c55e;
     }
 
-    /* Экран игры «Ракета» */
     .rocket-arena-card {
       position: relative;
       width: 100%;
@@ -880,7 +878,6 @@
       cursor: not-allowed;
     }
 
-    /* Экран Начального кейса в стиле CS2 */
     .case-showcase-card {
       width: 100%;
       background: linear-gradient(160deg, #161c28 0%, #10141c 100%);
@@ -1845,6 +1842,8 @@
               <div class="rocket-cloud" style="width: 104px; height: 28px; left: 58%; bottom: 280px;"></div>
               <div class="rocket-cloud" style="width: 78px; height: 22px; left: 14%; bottom: 350px;"></div>
               <div class="rocket-cloud" style="width: 88px; height: 24px; left: 68%; bottom: 420px;"></div>
+              <div class="rocket-cloud" style="width: 70px; height: 20px; left: 38%; bottom: 485px;"></div>
+              <div class="rocket-cloud" style="width: 96px; height: 26px; left: 16%; bottom: 545px;"></div>
             </div>
 
             <div class="rocket-launch-pad-group" id="rocketLaunchPad">
@@ -2314,7 +2313,6 @@
     const backFromCasesBtn = document.getElementById('backFromCasesBtn');
     const backFromRocketBtn = document.getElementById('backFromRocketBtn');
 
-    // Элементы игры «Ракета»
     const rocketArenaCard = document.getElementById('rocketArenaCard');
     const rocketWorldLayer = document.getElementById('rocketWorldLayer');
     const rocketHudBetLabel = document.getElementById('rocketHudBetLabel');
@@ -2644,8 +2642,7 @@
     let isSpinning = false;
     let isOpeningCase = false;
 
-    // Состояние локального раунда игры «Ракета»
-    let rocketPhase = 'IDLE'; // 'BETTING' | 'FLYING' | 'CRASHED' | 'IDLE'
+    let rocketPhase = 'IDLE';
     let rocketRoundId = 0;
     let rocketTimerId = null;
     let rocketPhaseStartAt = 0;
@@ -2691,13 +2688,14 @@
       }
     }
 
-    function updateRocketVerticalCamera(flightProgress) {
+    function updateRocketVerticalCamera(flightProgress, elapsedSec = 0) {
       const p = Math.min(1, Math.max(0, flightProgress));
       const rocketLiftPx = Math.min(92, p * 185);
-      const cameraScrollPx = Math.max(0, (p - 0.12) * 320);
+      const cloudCycleHeight = 460;
+      const cloudOffsetPx = (elapsedSec * 75) % cloudCycleHeight;
 
       if (rocketWorldLayer) {
-        rocketWorldLayer.style.transform = `translate3d(0, ${cameraScrollPx.toFixed(1)}px, 0)`;
+        rocketWorldLayer.style.transform = `translate3d(0, ${cloudOffsetPx.toFixed(1)}px, 0)`;
       }
 
       if (rocketCraft) {
@@ -2821,7 +2819,7 @@
       rocketCountdownBar.style.display = 'block';
       rocketCountdownFill.style.width = '100%';
       applyRocketBackgroundTier(1.00);
-      updateRocketVerticalCamera(0);
+      updateRocketVerticalCamera(0, 0);
       updateRocketControls();
     }
 
@@ -2902,7 +2900,7 @@
           applyRocketBackgroundTier(rocketCurrentMult);
           rocketMainReadout.textContent = `${rocketCurrentMult.toFixed(2)}x`;
           const flightProgress = Math.min(1, elapsedSec / 14);
-          updateRocketVerticalCamera(flightProgress);
+          updateRocketVerticalCamera(flightProgress, elapsedSec);
 
           if (rocketActiveBet > 0 && !rocketCashedOut) {
             const payout = Math.round(rocketActiveBet * rocketCurrentMult);
