@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>EternityUP — Апгрейд и NFT-подарки</title>
+  <title>EternityUP — Апгрейд и подарки</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * {
@@ -51,6 +51,7 @@
       padding: 66px 12px 16px;
     }
 
+    /* Обновлённое верхнее табло */
     .top-bar {
       position: absolute;
       top: 10px;
@@ -64,28 +65,35 @@
     }
 
     .balance-card {
-      background: #141820;
-      border: 1px solid #262d3a;
-      border-radius: 12px;
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
+      border: 1px solid #2b3446;
+      border-radius: 13px;
       padding: 5px 8px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       min-width: 0;
       flex: 1;
     }
 
+    .balance-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
     .balance-title {
       font-size: 8px;
       color: #8a94a6;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
       line-height: 1.1;
     }
 
     .balance-value {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #ffd000;
       margin-top: 2px;
@@ -93,55 +101,28 @@
       white-space: nowrap;
     }
 
-    .right-stats-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: auto;
-    }
-
-    .stars-pill {
-      background: #1b1810;
-      border: 1px solid rgba(255, 208, 0, 0.35);
-      border-radius: 8px;
-      padding: 4px 6px;
-      text-align: center;
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-
-    .stars-pill-label {
-      display: block;
-      font-size: 7px;
-      color: #a3976b;
-      text-transform: uppercase;
-    }
-
-    .stars-pill-value {
-      display: block;
+    .deposit-tg-btn {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 9px;
+      padding: 5px 8px;
       font-size: 10px;
       font-weight: 800;
-      color: #ffd000;
-      margin-top: 1px;
-    }
-
-    .deposit-tg-btn {
-      background: #1e293b;
-      color: #ffffff;
-      border: 1px solid #38bdf8;
-      border-radius: 8px;
-      padding: 5px 7px;
-      font-size: 10px;
-      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .deposit-tg-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
     }
 
     .top-inventory-btn {
-      background: #161b24;
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
       color: #ffffff;
-      border: 1px solid #2d3648;
-      border-radius: 12px;
+      border: 1px solid #2b3446;
+      border-radius: 13px;
       padding: 6px 8px;
       font-size: 12px;
       font-weight: 700;
@@ -164,10 +145,10 @@
     }
 
     .user-profile-badge {
-      background: #141820;
-      border: 1px solid #2d3648;
-      border-radius: 12px;
-      padding: 4px 7px 4px 4px;
+      background: linear-gradient(180deg, #171c26 0%, #12161e 100%);
+      border: 1px solid #2b3446;
+      border-radius: 13px;
+      padding: 4px 8px 4px 4px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -209,17 +190,232 @@
       text-overflow: ellipsis;
     }
 
+    .screen-view {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    .screen-view.hidden {
+      display: none;
+    }
+
+    .lobby-wrapper {
+      gap: 14px;
+      padding-top: 6px;
+    }
+
+    .lobby-header {
+      width: 100%;
+      text-align: left;
+      padding: 0 2px;
+    }
+
+    .lobby-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+
+    .lobby-subtitle {
+      font-size: 12px;
+      color: #8a94a6;
+      margin-top: 3px;
+    }
+
+    .upgrader-banner-card {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #2e3748;
+      background: linear-gradient(145deg, #161c28 0%, #0f131a 60%, #1d1a10 100%);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      display: block;
+      text-align: left;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .upgrader-banner-card:hover {
+      border-color: #ffd000;
+      box-shadow: 0 14px 34px rgba(255, 208, 0, 0.16);
+    }
+
+    .upgrader-banner-card:active {
+      transform: scale(0.985);
+    }
+
+    .banner-media {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, rgba(34, 197, 94, 0.22) 0%, rgba(255, 208, 0, 0.12) 38%, rgba(11, 13, 16, 0.95) 78%);
+    }
+
+    .banner-custom-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .banner-default-art {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .banner-art-ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 8px solid #22c55e;
+      box-shadow: 0 0 26px rgba(34, 197, 94, 0.45), inset 0 0 16px rgba(255, 208, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      background: #12161f;
+    }
+
+    .banner-pill {
+      background: rgba(255, 208, 0, 0.15);
+      border: 1px solid rgba(255, 208, 0, 0.45);
+      color: #ffd000;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .banner-footer {
+      padding: 14px 16px;
+      background: #141820;
+      border-top: 1px solid #242b38;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-footer-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .banner-footer-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .banner-play-chip {
+      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+      color: #111317;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Страница апгрейдера и обновлённые табло внутри неё */
     .app-wrapper {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      margin: auto 0;
+      gap: 10px;
+    }
+
+    .upgrader-hud-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 14px;
+      padding: 7px 9px;
+    }
+
+    .back-home-btn {
+      background: #1b212e;
+      color: #e2e8f0;
+      border: 1px solid #2f384b;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .back-home-btn:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .hud-stats-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      min-width: 0;
+    }
+
+    .hud-chip {
+      background: #0d1016;
+      border: 1px solid #232a38;
+      border-radius: 9px;
+      padding: 4px 8px;
+      text-align: right;
+      line-height: 1.15;
+    }
+
+    .hud-chip-label {
+      display: block;
+      font-size: 8px;
+      color: #7e889b;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-chip-val {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd000;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .hud-chip-val.chance-accent {
+      color: #22c55e;
     }
 
     .result-banner {
-      min-height: 30px;
+      min-height: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -383,37 +579,46 @@
     }
 
     .selected-prize-badge {
-      background: #141820;
-      border: 1px solid #262d3a;
-      border-radius: 10px;
-      padding: 6px 10px;
+      width: 100%;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 11px;
+      padding: 7px 12px;
       font-size: 12px;
+      font-weight: 600;
       color: #e2e8f0;
       text-align: center;
-      max-width: 100%;
     }
 
-    .bet-box {
+    .bet-panel {
+      width: 100%;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      background: #141820;
-      border: 1px solid #262d3a;
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 13px;
+      background: #131720;
+      border: 1px solid #252d3c;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
       color: #94a3b8;
     }
 
+    .bet-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .bet-input {
-      width: 88px;
+      width: 82px;
       background: #0b0d10;
       color: #ffd000;
       border: 1px solid #2d3648;
       border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 16px;
-      font-weight: 700;
+      padding: 5px 8px;
+      font-size: 15px;
+      font-weight: 800;
       text-align: center;
     }
 
@@ -466,7 +671,8 @@
 
     .spin-btn:disabled,
     .bet-input:disabled,
-    .prize-plus-btn:disabled {
+    .prize-plus-btn:disabled,
+    .back-home-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
@@ -475,6 +681,7 @@
       font-size: 10px;
       color: #64748b;
       text-align: center;
+      margin-top: 8px;
     }
 
     .modal-backdrop {
@@ -537,26 +744,6 @@
       line-height: 1.45;
     }
 
-    .bind-tg-btn {
-      width: 100%;
-      background: #229ed9;
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 13px 16px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .bind-tg-btn:hover {
-      background: #1c8ec4;
-    }
-
     .widget-container {
       min-height: 44px;
       display: flex;
@@ -567,7 +754,7 @@
 
     .bind-note {
       font-size: 11px;
-      color: #64748b;
+      color: #f97316;
       line-height: 1.4;
       text-align: center;
     }
@@ -693,20 +880,14 @@
 <body>
 
   <div class="mobile-shell" id="mobileShell">
+    <!-- Обновлённое верхнее табло -->
     <div class="top-bar">
       <div class="balance-card">
-        <div>
+        <div class="balance-meta">
           <div class="balance-title">Баланс</div>
           <div class="balance-value" id="totalBalance">100 ⭐</div>
         </div>
-
-        <div class="right-stats-group">
-          <div class="stars-pill">
-            <span class="stars-pill-label">Звёзды</span>
-            <span class="stars-pill-value" id="starsCountDisplay">100 ⭐</span>
-          </div>
-          <button class="deposit-tg-btn" id="openDepositBtn">+ Из TG</button>
-        </div>
+        <button class="deposit-tg-btn" id="openDepositBtn">+ Из TG</button>
       </div>
 
       <button class="top-inventory-btn" id="openInventoryBtn">
@@ -723,66 +904,113 @@
       </div>
     </div>
 
-    <div class="app-wrapper">
-      <div class="result-banner" id="resultBanner"></div>
+    <!-- Главная страница (лобби) с кликабельной картинкой для перехода в Апгрейдер -->
+    <div class="screen-view lobby-wrapper" id="homeScreen">
+      <div class="lobby-header">
+        <div class="lobby-title">EternityUP</div>
+        <div class="lobby-subtitle">Выберите режим игры ниже</div>
+      </div>
 
-      <div class="wheel-row">
-        <div class="wheel-wrapper">
-          <div class="outer-ring"></div>
+      <div class="upgrader-banner-card" id="openUpgraderBanner" role="button" tabindex="0" aria-label="Открыть Апгрейдер">
+        <div class="banner-media">
+          <img class="banner-custom-img" id="upgraderBannerImg" alt="Апгрейдер подарков">
+          <div class="banner-default-art" id="upgraderDefaultArt">
+            <div class="banner-art-ring">🎯</div>
+            <span class="banner-pill">Режим апгрейда • до 100%</span>
+          </div>
+        </div>
+        <div class="banner-footer">
+          <div>
+            <div class="banner-footer-title">Апгрейдер</div>
+            <div class="banner-footer-desc">Умножай звёзды или выбивай подарки</div>
+          </div>
+          <span class="banner-play-chip">Играть →</span>
+        </div>
+      </div>
+    </div>
 
-          <svg class="chance-svg" viewBox="0 0 220 220">
-            <circle class="track-circle" cx="110" cy="110" r="94"></circle>
-            <circle class="chance-circle" id="chanceCircle" cx="110" cy="110" r="94"></circle>
-          </svg>
+    <!-- Страница Апгрейдера -->
+    <div class="screen-view hidden" id="upgraderScreen">
+      <div class="app-wrapper">
+        <!-- Обновлённое табло на странице апгрейдера -->
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backToHomeBtn">← На главную</button>
 
-          <div class="inner-ring"></div>
-
-          <svg class="chevrons-top" width="38" height="30" viewBox="0 0 44 36" fill="none">
-            <path d="M6 16L22 4L38 16" stroke="#FFD000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M10 29L22 19L34 29" stroke="#7A6510" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-
-          <div class="chance-label" id="chanceLabel">42.5%</div>
-
-          <svg class="chevrons-bottom" width="24" height="20" viewBox="0 0 28 24" fill="none">
-            <path d="M4 11L14 3L24 11" stroke="#9C8214" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M6 19L14 12L22 19" stroke="#5E4F0E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-
-          <div class="pointer-orbit" id="pointerOrbit">
-            <svg class="pointer-needle" viewBox="0 0 20 48" fill="none">
-              <polygon points="10,0 18,16 10,12 2,16" fill="#FFD000"/>
-              <rect x="8.5" y="11" width="3" height="34" rx="1.5" fill="url(#needleGrad)"/>
-              <defs>
-                <linearGradient id="needleGrad" x1="10" y1="11" x2="10" y2="45" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FFD000"/>
-                  <stop offset="100%" stop-color="#FF6B00"/>
-                </linearGradient>
-              </defs>
-            </svg>
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Режим</span>
+              <span class="hud-chip-val" id="hudModeLabel">2x звёзды</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Шанс</span>
+              <span class="hud-chip-val chance-accent" id="hudChanceLabel">42.5%</span>
+            </div>
           </div>
         </div>
 
-        <button class="prize-plus-btn" id="openPrizePickerBtn" title="Выбрать желаемый NFT-подарок">+</button>
+        <div class="result-banner" id="resultBanner"></div>
+
+        <div class="wheel-row">
+          <div class="wheel-wrapper">
+            <div class="outer-ring"></div>
+
+            <svg class="chance-svg" viewBox="0 0 220 220">
+              <circle class="track-circle" cx="110" cy="110" r="94"></circle>
+              <circle class="chance-circle" id="chanceCircle" cx="110" cy="110" r="94"></circle>
+            </svg>
+
+            <div class="inner-ring"></div>
+
+            <svg class="chevrons-top" width="38" height="30" viewBox="0 0 44 36" fill="none">
+              <path d="M6 16L22 4L38 16" stroke="#FFD000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M10 29L22 19L34 29" stroke="#7A6510" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="chance-label" id="chanceLabel">42.5%</div>
+
+            <svg class="chevrons-bottom" width="24" height="20" viewBox="0 0 28 24" fill="none">
+              <path d="M4 11L14 3L24 11" stroke="#9C8214" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 19L14 12L22 19" stroke="#5E4F0E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="pointer-orbit" id="pointerOrbit">
+              <svg class="pointer-needle" viewBox="0 0 20 48" fill="none">
+                <polygon points="10,0 18,16 10,12 2,16" fill="#FFD000"/>
+                <rect x="8.5" y="11" width="3" height="34" rx="1.5" fill="url(#needleGrad)"/>
+                <defs>
+                  <linearGradient id="needleGrad" x1="10" y1="11" x2="10" y2="45" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFD000"/>
+                    <stop offset="100%" stop-color="#FF6B00"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <button class="prize-plus-btn" id="openPrizePickerBtn" title="Выбрать желаемый подарок">+</button>
+        </div>
+
+        <div class="selected-prize-badge" id="selectedPrizeBadge">Приз: звёзды (нажмите + для выбора подарка)</div>
+
+        <div class="bet-panel">
+          <span>Ставка (мин. 15)</span>
+          <div class="bet-input-group">
+            <input type="number" class="bet-input" id="betInput" value="15" min="15" step="1">
+            <span>⭐</span>
+          </div>
+        </div>
+
+        <div class="multipliers">
+          <button class="mult-btn active" data-chance="42.5" data-mult="2">2x</button>
+          <button class="mult-btn" data-chance="21" data-mult="4">4x</button>
+          <button class="mult-btn" data-chance="10.5" data-mult="8">8x</button>
+        </div>
+
+        <button class="spin-btn" id="spinBtn">Крутить</button>
       </div>
-
-      <div class="selected-prize-badge" id="selectedPrizeBadge">Приз: звёзды (нажмите + для выбора NFT-подарка)</div>
-
-      <div class="bet-box">
-        <span>Ставка (мин. 15):</span>
-        <input type="number" class="bet-input" id="betInput" value="15" min="15" step="1">
-        <span>⭐</span>
-      </div>
-
-      <div class="multipliers">
-        <button class="mult-btn active" data-chance="42.5" data-mult="2">2x</button>
-        <button class="mult-btn" data-chance="21" data-mult="4">4x</button>
-        <button class="mult-btn" data-chance="10.5" data-mult="8">8x</button>
-      </div>
-
-      <button class="spin-btn" id="spinBtn">Крутить</button>
-      <div class="sync-status" id="syncStatus">Проверка профиля...</div>
     </div>
+
+    <div class="sync-status" id="syncStatus">Проверка профиля...</div>
   </div>
 
   <!-- Обязательное окно привязки TG для игры в браузере (без гостевого входа) -->
@@ -793,11 +1021,10 @@
       </div>
       <p>Чтобы играть на сайте, сохранять баланс и инвентарь и отображать ваш реальный профиль Telegram, привяжите свой аккаунт.</p>
 
-      <button type="button" class="bind-tg-btn" id="startBindTgBtn">Привязать TG</button>
       <div class="widget-container" id="tgLoginWidgetBox"></div>
 
       <div class="bind-note">
-        Перед проверкой в браузере убедитесь, что для <b>@EternityUP_bot</b> через @BotFather задан домен <b>cyberusvyat-debug.github.io</b> командой /setdomain.
+        Внимание: с включённым антибаннером (блокировщиком рекламы) сайт не даст зарегистрироваться и войти через Telegram — отключите его для этой страницы.
       </div>
     </div>
   </div>
@@ -805,7 +1032,7 @@
   <div class="modal-backdrop" id="prizePickerModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Выберите желаемый NFT-подарок</h3>
+        <h3>Выберите желаемый подарок</h3>
         <button class="close-icon-btn" id="closePrizePickerBtn">✕</button>
       </div>
       <p id="prizePickerHint"></p>
@@ -820,10 +1047,10 @@
   <div class="modal-backdrop" id="inventoryModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Инвентарь NFT-подарков</h3>
+        <h3>Инвентарь подарков</h3>
         <button class="close-icon-btn" id="closeInventoryBtn">✕</button>
       </div>
-      <p>Нажмите кнопку под NFT-подарком, чтобы конвертировать его в звёзды на баланс.</p>
+      <p>Нажмите кнопку под подарком, чтобы конвертировать его в звёзды на баланс.</p>
       <div class="gifts-grid" id="giftsGrid"></div>
       <div class="modal-actions">
         <button class="btn-primary" id="doneInventoryBtn">Готово</button>
@@ -839,11 +1066,11 @@
       </div>
 
       <div class="deposit-guide">
-        <div class="deposit-guide-title">Как пополнить баланс NFT-подарком:</div>
+        <div class="deposit-guide-title">Как пополнить баланс подарком:</div>
         <ol>
-          <li>Откройте чат с нашим Telegram-ботом и отправьте ему любой NFT-подарок из Telegram.</li>
-          <li>Бот примет NFT-подарок и автоматически зачислит его стоимость в звёздах на ваш баланс (в инвентарь NFT-подарок не добавляется).</li>
-          <li>Вернитесь в мини-приложение или на сайт — баланс обновится автоматически, и вы сможете выбрать NFT-подарок для апгрейда.</li>
+          <li>Откройте чат с нашим Telegram-ботом и отправьте ему любой подарок из Telegram.</li>
+          <li>Бот примет подарок и автоматически зачислит его стоимость в звёздах на ваш баланс (в инвентарь подарок не добавляется).</li>
+          <li>Вернитесь в мини-приложение или на сайт — баланс обновится автоматически, и вы сможете выбрать подарок для апгрейда.</li>
         </ol>
       </div>
 
@@ -860,6 +1087,9 @@
 
     // Username Telegram-бота без @
     const BOT_USERNAME = 'EternityUP_bot';
+
+    // Вставьте сюда ссылку на свою картинку для карточки Апгрейдера (например, './upgrader.png' или 'https://...')
+    const UPGRADER_BANNER_IMAGE = '';
 
     // REST URL базы данных Firebase Realtime Database для проекта upgrader-c2ec2
     const CLOUD_DB_URL = 'https://upgrader-c2ec2-default-rtdb.firebaseio.com';
@@ -999,36 +1229,46 @@
     }
 
     const CATALOG_GIFTS = [
-      { id: 'heart', name: 'NFT Сердечко', emoji: '💝', price: 15 },
-      { id: 'bear', name: 'NFT Мишка', emoji: '🧸', price: 15 },
-      { id: 'gift', name: 'NFT Подарок', emoji: '🎁', price: 25 },
-      { id: 'rose', name: 'NFT Роза', emoji: '🌹', price: 25 },
-      { id: 'cake', name: 'NFT Торт', emoji: '🎂', price: 50 },
-      { id: 'bouquet', name: 'NFT Букет цветов', emoji: '💐', price: 50 },
-      { id: 'rocket', name: 'NFT Ракета', emoji: '🚀', price: 50 },
-      { id: 'champagne', name: 'NFT Шампанское', emoji: '🥂', price: 50 },
-      { id: 'pumpkin', name: 'NFT Сезонный подарок', emoji: '🎃', price: 50 },
-      { id: 'cup', name: 'NFT Кубок', emoji: '🏆', price: 100 },
-      { id: 'ring', name: 'NFT Бриллиантовое кольцо', emoji: '💍', price: 100 },
-      { id: 'gem', name: 'NFT Самоцвет', emoji: '💎', price: 100 },
-      { id: 'ufc', name: 'NFT UFC Strike', emoji: '🥊', price: 250 },
-      { id: 'mood', name: 'NFT Mood Pack', emoji: '🎭', price: 500 },
-      { id: 'mask', name: 'NFT Myth Mask', emoji: '👺', price: 500 },
-      { id: 'pin', name: 'NFT Telegram Pin', emoji: '📌', price: 500 },
-      { id: 'horse', name: 'NFT Trojan Horse', emoji: '🐴', price: 500 },
-      { id: 'book', name: 'NFT Timeless Book', emoji: '📖', price: 1000 },
-      { id: 'pen', name: 'NFT Fine Pen', emoji: '✒️', price: 2500 },
-      { id: 'board', name: 'NFT Surge Board', emoji: '🛹', price: 2500 },
-      { id: 'papakha', name: "NFT Khabib's Papakha", emoji: '🧢', price: 2900 },
-      { id: 'case', name: 'NFT Чёрный кейс-дипломат', emoji: '💼', price: 5000 },
-      { id: 'coffin', name: 'NFT Гроб вампира', emoji: '⚰️', price: 5000 },
-      { id: 'dog', name: 'NFT Resistance Dog', emoji: '🐕', price: 5000 },
-      { id: 'shirt', name: 'NFT Чёрная компрессионка', emoji: '👕', price: 10000 },
-      { id: 'shoes', name: 'NFT Чёрные кроссовки', emoji: '👟', price: 10000 },
-      { id: 'rip', name: 'NFT Надгробие RIP', emoji: '🪦', price: 15000 },
-      { id: 'glasses', name: "NFT Durov's Glasses", emoji: '🕶️', price: 30000 },
-      { id: 'durov', name: 'NFT Фигурка Дурова', emoji: '🗿', price: 41000 }
+      { id: 'heart', name: 'Сердечко', emoji: '💝', price: 15 },
+      { id: 'bear', name: 'Мишка', emoji: '🧸', price: 15 },
+      { id: 'gift', name: 'Подарок', emoji: '🎁', price: 25 },
+      { id: 'rose', name: 'Роза', emoji: '🌹', price: 25 },
+      { id: 'cake', name: 'Торт', emoji: '🎂', price: 50 },
+      { id: 'bouquet', name: 'Букет цветов', emoji: '💐', price: 50 },
+      { id: 'rocket', name: 'Ракета', emoji: '🚀', price: 50 },
+      { id: 'champagne', name: 'Шампанское', emoji: '🥂', price: 50 },
+      { id: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 50 },
+      { id: 'cup', name: 'Кубок', emoji: '🏆', price: 100 },
+      { id: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100 },
+      { id: 'gem', name: 'Самоцвет', emoji: '💎', price: 100 },
+      { id: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250 },
+      { id: 'mood', name: 'Mood Pack', emoji: '🎭', price: 500 },
+      { id: 'mask', name: 'Myth Mask', emoji: '👺', price: 500 },
+      { id: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500 },
+      { id: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500 },
+      { id: 'book', name: 'Timeless Book', emoji: '📖', price: 1000 },
+      { id: 'pen', name: 'Fine Pen', emoji: '✒️', price: 2500 },
+      { id: 'board', name: 'Surge Board', emoji: '🛹', price: 2500 },
+      { id: 'papakha', name: "Khabib's Papakha", emoji: '🧢', price: 2900 },
+      { id: 'case', name: 'Чёрный кейс-дипломат', emoji: '💼', price: 5000 },
+      { id: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000 },
+      { id: 'dog', name: 'Resistance Dog', emoji: '🐕', price: 5000 },
+      { id: 'shirt', name: 'Чёрная компрессионка', emoji: '👕', price: 10000 },
+      { id: 'shoes', name: 'Чёрные кроссовки', emoji: '👟', price: 10000 },
+      { id: 'rip', name: 'Надгробие RIP', emoji: '🪦', price: 15000 },
+      { id: 'glasses', name: "Durov's Glasses", emoji: '🕶️', price: 30000 },
+      { id: 'durov', name: 'Фигурка Дурова', emoji: '🗿', price: 41000 }
     ];
+
+    const homeScreen = document.getElementById('homeScreen');
+    const upgraderScreen = document.getElementById('upgraderScreen');
+    const openUpgraderBanner = document.getElementById('openUpgraderBanner');
+    const upgraderBannerImg = document.getElementById('upgraderBannerImg');
+    const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+
+    const hudModeLabel = document.getElementById('hudModeLabel');
+    const hudChanceLabel = document.getElementById('hudChanceLabel');
 
     const spinBtn = document.getElementById('spinBtn');
     const pointerOrbit = document.getElementById('pointerOrbit');
@@ -1037,7 +1277,6 @@
     const resultBanner = document.getElementById('resultBanner');
     const multButtons = document.querySelectorAll('.mult-btn');
     const totalBalanceEl = document.getElementById('totalBalance');
-    const starsCountDisplay = document.getElementById('starsCountDisplay');
     const betInput = document.getElementById('betInput');
     const giftsGridEl = document.getElementById('giftsGrid');
     const invCountBadge = document.getElementById('invCountBadge');
@@ -1048,7 +1287,6 @@
     const userNickLabel = document.getElementById('userNickLabel');
 
     const bindGateModal = document.getElementById('bindGateModal');
-    const startBindTgBtn = document.getElementById('startBindTgBtn');
     const tgLoginWidgetBox = document.getElementById('tgLoginWidgetBox');
 
     const openPrizePickerBtn = document.getElementById('openPrizePickerBtn');
@@ -1074,6 +1312,45 @@
     const circumference = 2 * Math.PI * radius;
     chanceCircle.style.strokeDasharray = `${circumference} ${circumference}`;
     chanceCircle.style.strokeDashoffset = `${circumference}`;
+
+    function initBannerMedia() {
+      const customSrc = (UPGRADER_BANNER_IMAGE || '').trim();
+      if (!customSrc) return;
+      upgraderBannerImg.src = customSrc;
+      upgraderBannerImg.onload = () => {
+        upgraderBannerImg.style.display = 'block';
+        upgraderDefaultArt.style.display = 'none';
+      };
+      upgraderBannerImg.onerror = () => {
+        upgraderBannerImg.style.display = 'none';
+        upgraderDefaultArt.style.display = 'flex';
+      };
+    }
+
+    function showHomeScreen() {
+      if (isSpinning) return;
+      upgraderScreen.classList.add('hidden');
+      homeScreen.classList.remove('hidden');
+    }
+
+    function showUpgraderScreen() {
+      if (!profile || !profile.isBound) {
+        updateBindGateVisibility();
+        return;
+      }
+      homeScreen.classList.add('hidden');
+      upgraderScreen.classList.remove('hidden');
+      syncGameModeUI();
+    }
+
+    openUpgraderBanner.addEventListener('click', showUpgraderScreen);
+    openUpgraderBanner.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showUpgraderScreen();
+      }
+    });
+    backToHomeBtn.addEventListener('click', showHomeScreen);
 
     function showNotice(text, type = 'warn') {
       resultBanner.textContent = text;
@@ -1216,7 +1493,6 @@
 
     function renderBalanceTexts() {
       totalBalanceEl.textContent = `${balance} ⭐`;
-      starsCountDisplay.textContent = `${balance} ⭐`;
     }
 
     function setAndSaveBalance(newBalance) {
@@ -1232,7 +1508,9 @@
       selectedMult = mult;
       const offset = circumference * (1 - safePercent / 100);
       chanceCircle.style.strokeDashoffset = String(offset);
-      chanceLabel.textContent = formatChanceText(safePercent);
+      const formatted = formatChanceText(safePercent);
+      chanceLabel.textContent = formatted;
+      if (hudChanceLabel) hudChanceLabel.textContent = formatted;
     }
 
     function syncGameModeUI() {
@@ -1242,14 +1520,17 @@
         updateChanceFill(dynamicChance);
         openPrizePickerBtn.textContent = selectedPrizeGift.emoji;
         openPrizePickerBtn.classList.add('has-prize');
-        selectedPrizeBadge.textContent = `Приз: ${selectedPrizeGift.emoji} ${selectedPrizeGift.name} (${selectedPrizeGift.price} ⭐) • ${formatChanceText(dynamicChance)}`;
+        selectedPrizeBadge.textContent = `Приз: ${selectedPrizeGift.emoji} ${selectedPrizeGift.name} (${selectedPrizeGift.price} ⭐)`;
+        if (hudModeLabel) hudModeLabel.textContent = `${selectedPrizeGift.emoji} ${selectedPrizeGift.price} ⭐`;
         multButtons.forEach((b) => (b.disabled = true));
       } else {
         openPrizePickerBtn.textContent = '+';
         openPrizePickerBtn.classList.remove('has-prize');
-        selectedPrizeBadge.textContent = 'Приз: звёзды (нажмите + для выбора NFT-подарка)';
+        selectedPrizeBadge.textContent = 'Приз: звёзды (нажмите + для выбора подарка)';
         const activeMultBtn = document.querySelector('.mult-btn.active') || multButtons[0];
-        updateChanceFill(Number(activeMultBtn.dataset.chance), Number(activeMultBtn.dataset.mult));
+        const multVal = Number(activeMultBtn.dataset.mult);
+        if (hudModeLabel) hudModeLabel.textContent = `${multVal}x звёзды`;
+        updateChanceFill(Number(activeMultBtn.dataset.chance), multVal);
         if (!isSpinning) {
           multButtons.forEach((b) => (b.disabled = false));
         }
@@ -1272,7 +1553,7 @@
       giftsGridEl.innerHTML = '';
 
       if (inventory.length === 0) {
-        giftsGridEl.innerHTML = '<div style="grid-column: 1 / -1; color: #8a94a6; font-size: 13px; text-align: center; padding: 14px;">Инвентарь NFT-подарков пуст</div>';
+        giftsGridEl.innerHTML = '<div style="grid-column: 1 / -1; color: #8a94a6; font-size: 13px; text-align: center; padding: 14px;">Инвентарь подарков пуст</div>';
         return;
       }
 
@@ -1301,7 +1582,7 @@
 
     function renderPrizePicker() {
       const bet = Math.max(MIN_BET, getCurrentBet());
-      prizePickerHint.textContent = `Ваша ставка: ${bet} ⭐. Ставка равна цене NFT-подарка — 100%, ниже — шанс уменьшается:`;
+      prizePickerHint.textContent = `Ваша ставка: ${bet} ⭐. Ставка равна цене подарка — 100%, ниже — шанс уменьшается:`;
       prizePickerGrid.innerHTML = '';
 
       CATALOG_GIFTS.forEach((gift) => {
@@ -1395,10 +1676,6 @@
       tgLoginWidgetBox.appendChild(script);
     }
 
-    startBindTgBtn.addEventListener('click', () => {
-      mountTelegramLoginWidget();
-    });
-
     betInput.addEventListener('input', () => {
       if (selectedPrizeGift) syncGameModeUI();
     });
@@ -1414,6 +1691,7 @@
         multButtons.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         updateChanceFill(Number(btn.dataset.chance), Number(btn.dataset.mult));
+        if (hudModeLabel) hudModeLabel.textContent = `${Number(btn.dataset.mult)}x звёзды`;
         resultBanner.classList.remove('visible');
       });
     });
@@ -1478,6 +1756,7 @@
       spinBtn.disabled = true;
       betInput.disabled = true;
       openPrizePickerBtn.disabled = true;
+      backToHomeBtn.disabled = true;
       multButtons.forEach((b) => (b.disabled = true));
       resultBanner.classList.remove('visible');
 
@@ -1495,6 +1774,7 @@
         spinBtn.disabled = false;
         betInput.disabled = false;
         openPrizePickerBtn.disabled = false;
+        backToHomeBtn.disabled = false;
 
         const finalAngle = ((currentRotation % 360) + 360) % 360;
         const winMaxAngle = (selectedChance / 100) * 360;
@@ -1524,6 +1804,7 @@
       }, 3000);
     });
 
+    initBannerMedia();
     initProfileUI();
     updateBindGateVisibility();
     renderBalanceTexts();
