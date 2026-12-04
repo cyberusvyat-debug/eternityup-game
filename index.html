@@ -1812,15 +1812,28 @@
         </div>
 
         <div class="case-tile-stack">
-          <div class="case-png-card" id="openRedCaseBanner" role="button" tabindex="0" aria-label="Открыть кейс Красный" style="border-color: rgba(239, 68, 68, 0.65);">
-            <img class="case-png-frame-img" id="lobbyRedCaseAvatarImg" alt="Красный">
+          <div class="case-png-card" id="openRedCaseBanner" role="button" tabindex="0" aria-label="Открыть Красный кейс">
+            <img class="case-png-frame-img" id="lobbyRedCaseAvatarImg" alt="Красный кейс">
             <div class="case-png-fallback" id="lobbyRedCaseDefaultArt">
-              <div class="banner-art-ring" style="border-color: #ef4444; box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);">🟥</div>
+              <div class="banner-art-ring">🟥</div>
             </div>
           </div>
           <div class="case-below-caption" aria-hidden="true">
-            <div class="case-below-title">Красный</div>
+            <div class="case-below-title">Красный кейс</div>
             <div class="case-below-price">50 ⭐</div>
+          </div>
+        </div>
+
+        <div class="case-tile-stack">
+          <div class="case-png-card" id="openEternityCaseBanner" role="button" tabindex="0" aria-label="Открыть Вечный кейс">
+            <img class="case-png-frame-img" id="lobbyEternityCaseAvatarImg" alt="Вечный кейс">
+            <div class="case-png-fallback" id="lobbyEternityCaseDefaultArt">
+              <div class="banner-art-ring">♾️</div>
+            </div>
+          </div>
+          <div class="case-below-caption" aria-hidden="true">
+            <div class="case-below-title">Вечный кейс</div>
+            <div class="case-below-price">249 ⭐</div>
           </div>
         </div>
       </div>
@@ -2153,6 +2166,20 @@
       { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 35, isRareGift: false }
     ];
 
+    const ETERNITY_CASE_IMAGE = './Eternity-case.png';
+    const ETERNITY_CASE_PRICE = 249;
+    const ETERNITY_CASE_DROPS = [
+      { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 1.5, isRareGift: true },
+      { type: 'gift', giftId: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500, weight: 4.0, isRareGift: true },
+      { type: 'gift', giftId: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500, weight: 5.5, isRareGift: true },
+      { type: 'gift', giftId: 'mask', name: 'Myth Mask', emoji: '👺', price: 500, weight: 7.0, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Самоцвет', emoji: '💎', price: 100, weight: 22.0, isRareGift: true },
+      { type: 'gift', giftId: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100, weight: 26.0, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 45.0, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 55.0, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 64.0, isRareGift: true }
+    ];
+
     const RED_CASE_PRICE = 50;
     const RED_CASE_DROPS = [
       { type: 'gift', giftId: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250, weight: 1.0, isRareGift: true },
@@ -2351,12 +2378,15 @@
     const openRocketBanner = document.getElementById('openRocketBanner');
     const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
     const openRedCaseBanner = document.getElementById('openRedCaseBanner');
+    const openEternityCaseBanner = document.getElementById('openEternityCaseBanner');
     const upgraderBannerImg = document.getElementById('upgraderBannerImg');
     const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
     const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
     const lobbyCaseDefaultArt = document.getElementById('lobbyCaseDefaultArt');
     const lobbyRedCaseAvatarImg = document.getElementById('lobbyRedCaseAvatarImg');
     const lobbyRedCaseDefaultArt = document.getElementById('lobbyRedCaseDefaultArt');
+    const lobbyEternityCaseAvatarImg = document.getElementById('lobbyEternityCaseAvatarImg');
+    const lobbyEternityCaseDefaultArt = document.getElementById('lobbyEternityCaseDefaultArt');
     const caseScreenAvatarImg = document.getElementById('caseScreenAvatarImg');
     const caseScreenAvatarFallback = document.getElementById('caseScreenAvatarFallback');
     const backToHomeBtn = document.getElementById('backToHomeBtn');
@@ -2481,16 +2511,40 @@
           lobbyRedCaseDefaultArt.style.display = 'flex';
         };
       }
+
+      const eternitySrc = (ETERNITY_CASE_IMAGE || '').trim();
+      if (eternitySrc && lobbyEternityCaseAvatarImg && lobbyEternityCaseDefaultArt) {
+        lobbyEternityCaseAvatarImg.src = eternitySrc;
+        lobbyEternityCaseAvatarImg.onload = () => {
+          lobbyEternityCaseAvatarImg.style.display = 'block';
+          lobbyEternityCaseDefaultArt.style.display = 'none';
+        };
+        lobbyEternityCaseAvatarImg.onerror = () => {
+          lobbyEternityCaseAvatarImg.style.display = 'none';
+          lobbyEternityCaseDefaultArt.style.display = 'flex';
+        };
+      }
     }
 
     let activeCaseKey = 'starter';
 
     function getActiveCaseConfig() {
+      if (activeCaseKey === 'eternity') {
+        return {
+          key: 'eternity',
+          title: 'Вечный кейс',
+          hudLabel: 'Вечный',
+          price: ETERNITY_CASE_PRICE,
+          drops: ETERNITY_CASE_DROPS,
+          image: ETERNITY_CASE_IMAGE,
+          fallbackEmoji: '♾️'
+        };
+      }
       if (activeCaseKey === 'red') {
         return {
           key: 'red',
-          title: 'Красный',
-          hudLabel: 'Красный',
+          title: 'Красный кейс',
+          hudLabel: 'Красный кейс',
           price: RED_CASE_PRICE,
           drops: RED_CASE_DROPS,
           image: RED_CASE_IMAGE,
@@ -2606,7 +2660,13 @@
         updateBindGateVisibility();
         return;
       }
-      activeCaseKey = caseKey === 'red' ? 'red' : 'starter';
+      if (caseKey === 'eternity') {
+        activeCaseKey = 'eternity';
+      } else if (caseKey === 'red') {
+        activeCaseKey = 'red';
+      } else {
+        activeCaseKey = 'starter';
+      }
       stopRocketEngine();
       setActiveBottomTab('cases');
       hideAllScreens();
@@ -2647,6 +2707,16 @@
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           showStarterCaseScreen('red');
+        }
+      });
+    }
+
+    if (openEternityCaseBanner) {
+      openEternityCaseBanner.addEventListener('click', () => showStarterCaseScreen('eternity'));
+      openEternityCaseBanner.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showStarterCaseScreen('eternity');
         }
       });
     }
