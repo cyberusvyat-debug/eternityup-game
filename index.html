@@ -4353,27 +4353,7 @@
   const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
   const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
 
-  const statsGameCard = document.createElement('div');
-  statsGameCard.className = 'upgrader-banner-card eternity-stats-banner';
-  statsGameCard.id = 'openEternityStatsBanner';
-  statsGameCard.setAttribute('role', 'button');
-  statsGameCard.setAttribute('tabindex', '0');
-  statsGameCard.innerHTML = `
-    <div class="banner-media">
-      <div class="banner-default-art">
-        <div class="banner-art-ring">📊</div>
-        <span class="banner-pill">Общая статистика</span>
-      </div>
-    </div>
-    <div class="banner-footer">
-      <div style="min-width: 0;">
-        <div class="banner-footer-title">Статистика EternityUP</div>
-        <div class="banner-footer-desc">Кейсы и апгрейды</div>
-      </div>
-      <span class="banner-play-chip">→</span>
-    </div>
-  `;
-  if (gamesGrid) gamesGrid.appendChild(statsGameCard);
+
 
   const statsGameScreen = document.createElement('div');
   statsGameScreen.className = 'screen-view hidden';
@@ -4519,13 +4499,7 @@
     }, true);
   }
 
-  statsGameCard.addEventListener('click', () => {
-    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
-    document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
-    statsGameScreen.classList.remove('hidden');
-    pullGlobalStats();
-    renderStatsUI();
-  });
+
 
   backBtn.addEventListener('click', () => {
     statsGameScreen.classList.add('hidden');
