@@ -1810,6 +1810,19 @@
             <div class="case-below-price">10 ⭐</div>
           </div>
         </div>
+
+        <div class="case-tile-stack">
+          <div class="case-png-card" id="openRedCaseBanner" role="button" tabindex="0" aria-label="Открыть кейс Красный" style="border-color: rgba(239, 68, 68, 0.65);">
+            <img class="case-png-frame-img" id="lobbyRedCaseAvatarImg" alt="Красный">
+            <div class="case-png-fallback" id="lobbyRedCaseDefaultArt">
+              <div class="banner-art-ring" style="border-color: #ef4444; box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);">🟥</div>
+            </div>
+          </div>
+          <div class="case-below-caption" aria-hidden="true">
+            <div class="case-below-title">Красный</div>
+            <div class="case-below-price">50 ⭐</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2128,6 +2141,7 @@
     const ROCKET_INSTANT_CRASH_CHANCE = 0.12;
 
     const FARM_CASE_IMAGE = './farm-case.png';
+    const RED_CASE_IMAGE = './Red-case.png';
 
     const STARTER_CASE_PRICE = 10;
     const STARTER_CASE_DROPS = [
@@ -2137,6 +2151,18 @@
       { type: 'stars', stars: 10, name: '10 ⭐', emoji: '💫', weight: 15, isRareGift: false },
       { type: 'stars', stars: 6, name: '6 ⭐', emoji: '🌟', weight: 30, isRareGift: false },
       { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 35, isRareGift: false }
+    ];
+
+    const RED_CASE_PRICE = 50;
+    const RED_CASE_DROPS = [
+      { type: 'gift', giftId: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250, weight: 1.0, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Алмаз', emoji: '💎', price: 100, weight: 3.0, isRareGift: true },
+      { type: 'gift', giftId: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 50, weight: 8.0, isRareGift: true },
+      { type: 'gift', giftId: 'rose', name: 'Роза', emoji: '🌹', price: 25, weight: 16.0, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 16.0, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 24.0, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 24.0, isRareGift: true },
+      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '⭐', weight: 108.0, isRareGift: false }
     ];
 
     const BOT_USERNAME = 'EternityUP_bot';
@@ -2324,10 +2350,13 @@
     const openUpgraderBanner = document.getElementById('openUpgraderBanner');
     const openRocketBanner = document.getElementById('openRocketBanner');
     const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
+    const openRedCaseBanner = document.getElementById('openRedCaseBanner');
     const upgraderBannerImg = document.getElementById('upgraderBannerImg');
     const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
     const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
     const lobbyCaseDefaultArt = document.getElementById('lobbyCaseDefaultArt');
+    const lobbyRedCaseAvatarImg = document.getElementById('lobbyRedCaseAvatarImg');
+    const lobbyRedCaseDefaultArt = document.getElementById('lobbyRedCaseDefaultArt');
     const caseScreenAvatarImg = document.getElementById('caseScreenAvatarImg');
     const caseScreenAvatarFallback = document.getElementById('caseScreenAvatarFallback');
     const backToHomeBtn = document.getElementById('backToHomeBtn');
@@ -2439,6 +2468,80 @@
           caseScreenAvatarFallback.style.display = 'inline-flex';
         };
       }
+
+      const redSrc = (RED_CASE_IMAGE || '').trim();
+      if (redSrc && lobbyRedCaseAvatarImg && lobbyRedCaseDefaultArt) {
+        lobbyRedCaseAvatarImg.src = redSrc;
+        lobbyRedCaseAvatarImg.onload = () => {
+          lobbyRedCaseAvatarImg.style.display = 'block';
+          lobbyRedCaseDefaultArt.style.display = 'none';
+        };
+        lobbyRedCaseAvatarImg.onerror = () => {
+          lobbyRedCaseAvatarImg.style.display = 'none';
+          lobbyRedCaseDefaultArt.style.display = 'flex';
+        };
+      }
+    }
+
+    let activeCaseKey = 'starter';
+
+    function getActiveCaseConfig() {
+      if (activeCaseKey === 'red') {
+        return {
+          key: 'red',
+          title: 'Красный',
+          hudLabel: 'Красный',
+          price: RED_CASE_PRICE,
+          drops: RED_CASE_DROPS,
+          image: RED_CASE_IMAGE,
+          fallbackEmoji: '🟥'
+        };
+      }
+      return {
+        key: 'starter',
+        title: 'Начальный кейс',
+        hudLabel: 'Начальный',
+        price: STARTER_CASE_PRICE,
+        drops: STARTER_CASE_DROPS,
+        image: FARM_CASE_IMAGE,
+        fallbackEmoji: '📦'
+      };
+    }
+
+    function applyActiveCaseHeaderAndDrops() {
+      const cfg = getActiveCaseConfig();
+      const hudChipVal = document.querySelector('#casesScreen .hud-stats-group .hud-chip:first-child .hud-chip-val');
+      if (hudChipVal) hudChipVal.textContent = cfg.hudLabel;
+      const caseTitleEl = document.querySelector('#casesScreen .case-title');
+      if (caseTitleEl) caseTitleEl.textContent = cfg.title;
+      const casePriceUnderEl = document.querySelector('#casesScreen .case-price-under');
+      if (casePriceUnderEl) casePriceUnderEl.textContent = `${cfg.price} ⭐ за кейс`;
+      caseImageTriggerBtn.setAttribute('aria-label', `Открыть кейс ${cfg.title}`);
+      caseImageTriggerBtn.setAttribute('title', `Открыть кейс ${cfg.title}`);
+
+      const imgUrl = (cfg.image || '').trim();
+      if (imgUrl) {
+        caseScreenAvatarImg.src = imgUrl;
+        caseScreenAvatarImg.onload = () => {
+          caseScreenAvatarImg.style.display = 'block';
+          caseScreenAvatarFallback.style.display = 'none';
+        };
+        caseScreenAvatarImg.onerror = () => {
+          caseScreenAvatarImg.style.display = 'none';
+          caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
+          caseScreenAvatarFallback.style.display = 'inline-flex';
+        };
+      } else {
+        caseScreenAvatarImg.style.display = 'none';
+        caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
+        caseScreenAvatarFallback.style.display = 'inline-flex';
+      }
+
+      renderStarterCaseDrops();
+      updateCasePriceUI();
+      buildRollerLines(selectedCaseCount);
+      caseDropResult.textContent = 'Нажмите на кейс или кнопку ниже';
+      caseDropResult.className = 'case-drop-result';
     }
 
     function setActiveBottomTab(tab) {
@@ -2498,16 +2601,17 @@
       startRocketLoop();
     }
 
-    function showStarterCaseScreen() {
+    function showStarterCaseScreen(caseKey = 'starter') {
       if (!profile || !profile.isBound) {
         updateBindGateVisibility();
         return;
       }
+      activeCaseKey = caseKey === 'red' ? 'red' : 'starter';
       stopRocketEngine();
       setActiveBottomTab('cases');
       hideAllScreens();
       casesScreen.classList.remove('hidden');
-      buildRollerLines(selectedCaseCount);
+      applyActiveCaseHeaderAndDrops();
     }
 
     bottomTabGamesBtn.addEventListener('click', showGamesTab);
@@ -2529,13 +2633,23 @@
       }
     });
 
-    openStarterCaseBanner.addEventListener('click', showStarterCaseScreen);
+    openStarterCaseBanner.addEventListener('click', () => showStarterCaseScreen('starter'));
     openStarterCaseBanner.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        showStarterCaseScreen();
+        showStarterCaseScreen('starter');
       }
     });
+
+    if (openRedCaseBanner) {
+      openRedCaseBanner.addEventListener('click', () => showStarterCaseScreen('red'));
+      openRedCaseBanner.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showStarterCaseScreen('red');
+        }
+      });
+    }
 
     backToHomeBtn.addEventListener('click', showGamesTab);
     backFromCasesBtn.addEventListener('click', showCasesTab);
@@ -3087,7 +3201,7 @@
     });
 
     function getTotalCaseCost(count = selectedCaseCount) {
-      return STARTER_CASE_PRICE * count;
+      return getActiveCaseConfig().price * count;
     }
 
     function updateCasePriceUI() {
@@ -3217,8 +3331,9 @@
     }
 
     function renderStarterCaseDrops() {
+      const pool = getActiveCaseConfig().drops;
       caseDropsGrid.innerHTML = '';
-      STARTER_CASE_DROPS.forEach((drop) => {
+      pool.forEach((drop) => {
         const item = document.createElement('div');
         item.className = `drop-preview-item ${drop.isRareGift ? 'rare-gift' : ''}`;
         item.innerHTML = `
@@ -3230,13 +3345,14 @@
     }
 
     function pickStarterCaseDrop() {
-      const totalWeight = STARTER_CASE_DROPS.reduce((acc, d) => acc + d.weight, 0);
+      const pool = getActiveCaseConfig().drops;
+      const totalWeight = pool.reduce((acc, d) => acc + d.weight, 0);
       let roll = Math.random() * totalWeight;
-      for (const drop of STARTER_CASE_DROPS) {
+      for (const drop of pool) {
         roll -= drop.weight;
         if (roll <= 0) return drop;
       }
-      return STARTER_CASE_DROPS[STARTER_CASE_DROPS.length - 1];
+      return pool[pool.length - 1];
     }
 
     function createRollerSlotElement(drop) {
@@ -3263,8 +3379,9 @@
         const track = document.createElement('div');
         track.className = 'cs2-roller-track';
 
+        const pool = getActiveCaseConfig().drops;
         for (let i = 0; i < 10; i++) {
-          const drop = STARTER_CASE_DROPS[(i + lineIdx) % STARTER_CASE_DROPS.length];
+          const drop = pool[(i + lineIdx) % pool.length];
           track.appendChild(createRollerSlotElement(drop));
         }
 
@@ -3335,10 +3452,11 @@
         track.style.transform = 'translate3d(0, 0, 0)';
         track.innerHTML = '';
 
+        const pool = getActiveCaseConfig().drops;
         for (let i = 0; i < totalSlots; i++) {
           const slotDrop = i === winningIndex
             ? wonDrop
-            : STARTER_CASE_DROPS[Math.floor(Math.random() * STARTER_CASE_DROPS.length)];
+            : pool[Math.floor(Math.random() * pool.length)];
           track.appendChild(createRollerSlotElement(slotDrop));
         }
 
