@@ -1836,6 +1836,19 @@
             <div class="case-below-price">249 ⭐</div>
           </div>
         </div>
+
+        <div class="case-tile-stack">
+          <div class="case-png-card" id="openSekretCaseBanner" role="button" tabindex="0" aria-label="Открыть Засекреченный кейс">
+            <img class="case-png-frame-img" id="lobbySekretCaseAvatarImg" alt="Засекреченный кейс">
+            <div class="case-png-fallback" id="lobbySekretCaseDefaultArt">
+              <div class="banner-art-ring">🕵️</div>
+            </div>
+          </div>
+          <div class="case-below-caption" aria-hidden="true">
+            <div class="case-below-title">Засекреченный кейс</div>
+            <div class="case-below-price">499 ⭐</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1896,8 +1909,6 @@
               <div class="rocket-star md" style="left: 31%; bottom: 612px;"></div>
               <div class="rocket-star sm" style="left: 71%; bottom: 628px;"></div>
             </div>
-
-
           </div>
 
           <div class="rocket-main-readout" id="rocketMainReadout">10.0s</div>
@@ -1930,7 +1941,7 @@
       </div>
     </div>
 
-    <!-- Экран открытия Начального кейса в стиле CS2 -->
+    <!-- Экран открытия кейсов в стиле CS2 -->
     <div class="screen-view hidden" id="casesScreen">
       <div class="app-wrapper">
         <div class="upgrader-hud-bar">
@@ -1952,7 +1963,7 @@
           <div class="case-header-row">
             <button type="button" class="case-clickable-trigger" id="caseImageTriggerBtn" title="Открыть кейс">
               <div class="case-avatar-box">
-                <img class="case-avatar-img" id="caseScreenAvatarImg" alt="Фарм кейс">
+                <img class="case-avatar-img" id="caseScreenAvatarImg" alt="Аватар кейса">
                 <span class="case-avatar-fallback" id="caseScreenAvatarFallback">📦</span>
               </div>
               <div class="case-title-group">
@@ -2155,6 +2166,8 @@
 
     const FARM_CASE_IMAGE = './farm-case.png';
     const RED_CASE_IMAGE = './Red-case.png';
+    const ETERNITY_CASE_IMAGE = './Eternity-case.png';
+    const SEKRET_CASE_IMAGE = './sekret-case.png';
 
     const STARTER_CASE_PRICE = 10;
     const STARTER_CASE_DROPS = [
@@ -2166,7 +2179,6 @@
       { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 35, isRareGift: false }
     ];
 
-    const ETERNITY_CASE_IMAGE = './Eternity-case.png';
     const ETERNITY_CASE_PRICE = 249;
     const ETERNITY_CASE_DROPS = [
       { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 1.5, isRareGift: true },
@@ -2190,6 +2202,27 @@
       { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 24.0, isRareGift: true },
       { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 24.0, isRareGift: true },
       { type: 'stars', stars: 10, name: '10 ⭐', emoji: '⭐', weight: 108.0, isRareGift: false }
+    ];
+
+    // Засекреченный кейс за 499 ⭐ — сбалансирован под маржу создателя (EV ~ 269 ⭐)
+    const SEKRET_CASE_PRICE = 499;
+    const SEKRET_CASE_DROPS = [
+      { type: 'gift', giftId: 'pen', name: 'Fine Pen', emoji: '✒️', price: 2500, weight: 1.2, isRareGift: true },
+      { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 3.5, isRareGift: true },
+      { type: 'gift', giftId: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500, weight: 7.5, isRareGift: true },
+      { type: 'gift', giftId: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500, weight: 9.0, isRareGift: true },
+      { type: 'gift', giftId: 'mask', name: 'Myth Mask', emoji: '👺', price: 500, weight: 11.0, isRareGift: true },
+      { type: 'gift', giftId: 'board', name: 'Surge Board', emoji: '🛹', price: 2500, weight: 0.8, isRareGift: true },
+      { type: 'gift', giftId: 'mood', name: 'Mood Pack', emoji: '🎭', price: 500, weight: 12.0, isRareGift: true },
+      { type: 'gift', giftId: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250, weight: 28.0, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Самоцвет', emoji: '💎', price: 100, weight: 65.0, isRareGift: true },
+      { type: 'gift', giftId: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100, weight: 75.0, isRareGift: true },
+      { type: 'gift', giftId: 'cup', name: 'Кубок', emoji: '🏆', price: 100, weight: 80.0, isRareGift: true },
+      { type: 'gift', giftId: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 50, weight: 140.0, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 220.0, isRareGift: true },
+      { type: 'gift', giftId: 'rose', name: 'Роза', emoji: '🌹', price: 25, weight: 220.0, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 361.0, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 400.0, isRareGift: true }
     ];
 
     const BOT_USERNAME = 'EternityUP_bot';
@@ -2379,6 +2412,7 @@
     const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
     const openRedCaseBanner = document.getElementById('openRedCaseBanner');
     const openEternityCaseBanner = document.getElementById('openEternityCaseBanner');
+    const openSekretCaseBanner = document.getElementById('openSekretCaseBanner');
     const upgraderBannerImg = document.getElementById('upgraderBannerImg');
     const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
     const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
@@ -2387,6 +2421,8 @@
     const lobbyRedCaseDefaultArt = document.getElementById('lobbyRedCaseDefaultArt');
     const lobbyEternityCaseAvatarImg = document.getElementById('lobbyEternityCaseAvatarImg');
     const lobbyEternityCaseDefaultArt = document.getElementById('lobbyEternityCaseDefaultArt');
+    const lobbySekretCaseAvatarImg = document.getElementById('lobbySekretCaseAvatarImg');
+    const lobbySekretCaseDefaultArt = document.getElementById('lobbySekretCaseDefaultArt');
     const caseScreenAvatarImg = document.getElementById('caseScreenAvatarImg');
     const caseScreenAvatarFallback = document.getElementById('caseScreenAvatarFallback');
     const backToHomeBtn = document.getElementById('backToHomeBtn');
@@ -2462,6 +2498,29 @@
     chanceCircle.style.strokeDasharray = `${circumference} ${circumference}`;
     chanceCircle.style.strokeDashoffset = `${circumference}`;
 
+    function attachCaseAvatarImage(imgEl, fallbackEl, src) {
+      const cleanSrc = (src || '').trim();
+      if (!imgEl || !fallbackEl) return;
+      if (!cleanSrc) {
+        imgEl.style.display = 'none';
+        fallbackEl.style.display = fallbackEl.classList.contains('case-avatar-fallback') ? 'inline-flex' : 'flex';
+        return;
+      }
+      imgEl.onload = () => {
+        imgEl.style.display = imgEl.classList.contains('case-avatar-img') ? 'block' : 'block';
+        fallbackEl.style.display = 'none';
+      };
+      imgEl.onerror = () => {
+        imgEl.style.display = 'none';
+        fallbackEl.style.display = fallbackEl.classList.contains('case-avatar-fallback') ? 'inline-flex' : 'flex';
+      };
+      imgEl.src = cleanSrc;
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        imgEl.style.display = 'block';
+        fallbackEl.style.display = 'none';
+      }
+    }
+
     function initBannerMedia() {
       const customSrc = (UPGRADER_BANNER_IMAGE || '').trim();
       if (customSrc) {
@@ -2476,59 +2535,27 @@
         };
       }
 
-      const caseSrc = (FARM_CASE_IMAGE || '').trim();
-      if (caseSrc) {
-        lobbyCaseAvatarImg.src = caseSrc;
-        lobbyCaseAvatarImg.onload = () => {
-          lobbyCaseAvatarImg.style.display = 'block';
-          lobbyCaseDefaultArt.style.display = 'none';
-        };
-        lobbyCaseAvatarImg.onerror = () => {
-          lobbyCaseAvatarImg.style.display = 'none';
-          lobbyCaseDefaultArt.style.display = 'flex';
-        };
-
-        caseScreenAvatarImg.src = caseSrc;
-        caseScreenAvatarImg.onload = () => {
-          caseScreenAvatarImg.style.display = 'block';
-          caseScreenAvatarFallback.style.display = 'none';
-        };
-        caseScreenAvatarImg.onerror = () => {
-          caseScreenAvatarImg.style.display = 'none';
-          caseScreenAvatarFallback.style.display = 'inline-flex';
-        };
-      }
-
-      const redSrc = (RED_CASE_IMAGE || '').trim();
-      if (redSrc && lobbyRedCaseAvatarImg && lobbyRedCaseDefaultArt) {
-        lobbyRedCaseAvatarImg.src = redSrc;
-        lobbyRedCaseAvatarImg.onload = () => {
-          lobbyRedCaseAvatarImg.style.display = 'block';
-          lobbyRedCaseDefaultArt.style.display = 'none';
-        };
-        lobbyRedCaseAvatarImg.onerror = () => {
-          lobbyRedCaseAvatarImg.style.display = 'none';
-          lobbyRedCaseDefaultArt.style.display = 'flex';
-        };
-      }
-
-      const eternitySrc = (ETERNITY_CASE_IMAGE || '').trim();
-      if (eternitySrc && lobbyEternityCaseAvatarImg && lobbyEternityCaseDefaultArt) {
-        lobbyEternityCaseAvatarImg.src = eternitySrc;
-        lobbyEternityCaseAvatarImg.onload = () => {
-          lobbyEternityCaseAvatarImg.style.display = 'block';
-          lobbyEternityCaseDefaultArt.style.display = 'none';
-        };
-        lobbyEternityCaseAvatarImg.onerror = () => {
-          lobbyEternityCaseAvatarImg.style.display = 'none';
-          lobbyEternityCaseDefaultArt.style.display = 'flex';
-        };
-      }
+      attachCaseAvatarImage(lobbyCaseAvatarImg, lobbyCaseDefaultArt, FARM_CASE_IMAGE);
+      attachCaseAvatarImage(caseScreenAvatarImg, caseScreenAvatarFallback, FARM_CASE_IMAGE);
+      attachCaseAvatarImage(lobbyRedCaseAvatarImg, lobbyRedCaseDefaultArt, RED_CASE_IMAGE);
+      attachCaseAvatarImage(lobbyEternityCaseAvatarImg, lobbyEternityCaseDefaultArt, ETERNITY_CASE_IMAGE);
+      attachCaseAvatarImage(lobbySekretCaseAvatarImg, lobbySekretCaseDefaultArt, SEKRET_CASE_IMAGE);
     }
 
     let activeCaseKey = 'starter';
 
     function getActiveCaseConfig() {
+      if (activeCaseKey === 'sekret') {
+        return {
+          key: 'sekret',
+          title: 'Засекреченный кейс',
+          hudLabel: 'Засекреченный',
+          price: SEKRET_CASE_PRICE,
+          drops: SEKRET_CASE_DROPS,
+          image: SEKRET_CASE_IMAGE,
+          fallbackEmoji: '🕵️'
+        };
+      }
       if (activeCaseKey === 'eternity') {
         return {
           key: 'eternity',
@@ -2573,23 +2600,8 @@
       caseImageTriggerBtn.setAttribute('aria-label', `Открыть кейс ${cfg.title}`);
       caseImageTriggerBtn.setAttribute('title', `Открыть кейс ${cfg.title}`);
 
-      const imgUrl = (cfg.image || '').trim();
-      if (imgUrl) {
-        caseScreenAvatarImg.src = imgUrl;
-        caseScreenAvatarImg.onload = () => {
-          caseScreenAvatarImg.style.display = 'block';
-          caseScreenAvatarFallback.style.display = 'none';
-        };
-        caseScreenAvatarImg.onerror = () => {
-          caseScreenAvatarImg.style.display = 'none';
-          caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
-          caseScreenAvatarFallback.style.display = 'inline-flex';
-        };
-      } else {
-        caseScreenAvatarImg.style.display = 'none';
-        caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
-        caseScreenAvatarFallback.style.display = 'inline-flex';
-      }
+      caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
+      attachCaseAvatarImage(caseScreenAvatarImg, caseScreenAvatarFallback, cfg.image);
 
       renderStarterCaseDrops();
       updateCasePriceUI();
@@ -2630,6 +2642,7 @@
       setActiveBottomTab('cases');
       hideAllScreens();
       casesTabScreen.classList.remove('hidden');
+      attachCaseAvatarImage(lobbySekretCaseAvatarImg, lobbySekretCaseDefaultArt, SEKRET_CASE_IMAGE);
     }
 
     function showUpgraderScreen() {
@@ -2660,7 +2673,9 @@
         updateBindGateVisibility();
         return;
       }
-      if (caseKey === 'eternity') {
+      if (caseKey === 'sekret') {
+        activeCaseKey = 'sekret';
+      } else if (caseKey === 'eternity') {
         activeCaseKey = 'eternity';
       } else if (caseKey === 'red') {
         activeCaseKey = 'red';
@@ -2717,6 +2732,16 @@
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           showStarterCaseScreen('eternity');
+        }
+      });
+    }
+
+    if (openSekretCaseBanner) {
+      openSekretCaseBanner.addEventListener('click', () => showStarterCaseScreen('sekret'));
+      openSekretCaseBanner.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showStarterCaseScreen('sekret');
         }
       });
     }
@@ -3086,7 +3111,6 @@
         setRocketMsg('У вас 10 секунд, чтобы поставить ставку', '');
       }
 
-      setRocketCraftMode('betting');
       setRocketCraftMode('betting');
       if (rocketStageBadge) rocketStageBadge.className = 'rocket-stage-badge';
       rocketMainReadout.className = 'rocket-main-readout';
@@ -4310,10 +4334,8 @@
 })();
 </script>
 
-
 <script>
 (function () {
-  // Удаляем игру с машинами, если она есть
   const crossyBanner = document.getElementById('openCrossyBanner');
   if (crossyBanner) crossyBanner.remove();
   const crossyScreen = document.getElementById('crossyScreen');
@@ -4322,7 +4344,6 @@
 
   const styleEl = document.createElement('style');
   styleEl.textContent = `
-    
     .rocket-stage-badge {
       display: none !important;
     }
@@ -4538,10 +4559,7 @@
     upgradesPlayed: 0
   };
 
-  const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
   const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
-
-
 
   const statsGameScreen = document.createElement('div');
   statsGameScreen.className = 'screen-view hidden';
@@ -4687,8 +4705,6 @@
     }, true);
   }
 
-
-
   backBtn.addEventListener('click', () => {
     statsGameScreen.classList.add('hidden');
     if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
@@ -4705,3 +4721,4 @@
 </script>
 
 </body>
+</html>
