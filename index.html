@@ -1254,6 +1254,12 @@
       color: #e2e8f0;
     }
 
+    .drop-preview-price {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd000;
+    }
+
     .result-banner {
       min-height: 26px;
       display: flex;
@@ -3406,9 +3412,13 @@
       pool.forEach((drop) => {
         const item = document.createElement('div');
         item.className = `drop-preview-item ${drop.isRareGift ? 'rare-gift' : ''}`;
+        const priceHtml = drop.type === 'gift' && drop.price
+          ? `<span class="drop-preview-price">${drop.price} ⭐</span>`
+          : '';
         item.innerHTML = `
           <span class="drop-preview-emoji">${drop.emoji}</span>
           <span class="drop-preview-name">${drop.name}</span>
+          ${priceHtml}
         `;
         caseDropsGrid.appendChild(item);
       });
