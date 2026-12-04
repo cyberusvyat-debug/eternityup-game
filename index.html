@@ -2777,7 +2777,9 @@
 
     function updateRocketVerticalCamera(flightProgress, elapsedSec = 0) {
       const p = Math.min(1, Math.max(0, flightProgress));
-      const rocketLiftPx = Math.min(92, p * 185);
+      const arenaHeight = rocketArenaCard ? rocketArenaCard.clientHeight : 236;
+      const maxLiftPx = Math.max(138, arenaHeight - 94);
+      const rocketLiftPx = Math.min(maxLiftPx, p * (maxLiftPx * 1.65));
       const cloudCycleHeight = 460;
       const cloudOffsetPx = (elapsedSec * 75) % cloudCycleHeight;
 
