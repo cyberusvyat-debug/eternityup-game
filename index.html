@@ -4715,7 +4715,10 @@
   const MINES_TOTAL_CELLS = 25;
   const MINES_MIN_COUNT = 1;
   const MINES_MAX_COUNT = 24;
-  const MINES_RTP = 0.85; // Маржа создателя 15%
+  // Маржа создателя 50% => RTP 0.50 (возврат игрокам 50%)
+  const MINES_RTP = 0.50;
+  // Плавность роста множителя: 1.0 = стандартный комбинаторный рост, меньше 1.0 = рост более плавный
+  const MINES_GROWTH_SOFTNESS = 0.42;
   const minBetValue = typeof MIN_BET === 'number' ? MIN_BET : 15;
 
   const styleEl = document.createElement('style');
@@ -4758,9 +4761,18 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 1px;
+      overflow: hidden;
       transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
       user-select: none;
+    }
+    .mine-cell-icon {
+      display: inline-block;
+      font-size: 45px;
+      line-height: 1;
+    }
+    .mine-cell-btn.safe-open .mine-cell-icon {
+      font-size: 36px;
     }
     .mine-cell-btn:hover:not(:disabled) {
       border-color: #ffd000;
@@ -4915,7 +4927,8 @@
   let minesSafeClicks = 0;
   let minesCurrentMult = 1.00;
   let minesScheduledMaxSafe = 0;
-  let minesForcedMineSet = new Set();
+  let minesRealMineSet = new Set();
+  let minesShownAfterLossSet = new Set();
   let minesOpenedCells = new Map();
   let minesHitCellIdx = -1;
   let minesRoundEnded = false;
@@ -5028,18 +5041,20 @@
     if (k === 0) return 1.00;
     if (k > maxSafe) return 0;
 
-    let exact = MINES_RTP;
+    let rawRatio = 1;
     for (let i = 0; i < k; i++) {
-      exact *= (MINES_TOTAL_CELLS - i) / (MINES_TOTAL_CELLS - m - i);
+      rawRatio *= (MINES_TOTAL_CELLS - i) / (MINES_TOTAL_CELLS - m - i);
     }
-    return Math.max(1.01, Math.floor(exact * 100) / 100);
+
+    const softenedGrowth = 1 + (rawRatio - 1) * MINES_GROWTH_SOFTNESS;
+    const mult = MINES_RTP * softenedGrowth;
+    return Math.max(1.01, Math.floor(mult * 100) / 100);
   }
 
   function getMinesPayout(bet, mult) {
     return Math.floor((Number(bet) || 0) * (Number(mult) || 0));
   }
 
-  // Заранее рассчитывает безопасный лимит ходов в раунде с сохранением RTP = 0.85 (маржа создателя 15%)
   function precomputeMinesRoundOutcome(minesTotal) {
     const m = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, Math.floor(minesTotal)));
     const maxSafe = MINES_TOTAL_CELLS - m;
@@ -5047,8 +5062,8 @@
 
     for (let k = 0; k <= maxSafe; k++) {
       const multAtK = k === 0 ? 1.0 : computeMinesMultiplier(m, k);
-      const reachProb = Math.min(0.98, Math.max(0.01, MINES_RTP / Math.max(1.0, multAtK)));
-      weights.push(k === maxSafe ? 0.05 : Math.max(0.02, reachProb * 100));
+      const reachProb = Math.min(0.95, Math.max(0.02, MINES_RTP / Math.max(1.0, multAtK)));
+      weights.push(k === maxSafe ? 0.04 : Math.max(0.03, reachProb * 100));
     }
 
     const totalWeight = weights.reduce((a, b) => a + b, 0);
@@ -5074,38 +5089,30 @@
     };
   }
 
-  // Оставляет 1 взрыв (💥) на проигрышной клетке и ровно (targetMineCount - 1) обычных мин (💣) на остальных
-  function finalizeMinesForLoss(hitCellIdx, targetMineCount) {
-    const desiredTotalMines = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, targetMineCount));
-    minesForcedMineSet.delete(hitCellIdx);
-    for (const idx of Array.from(minesForcedMineSet)) {
-      if (minesOpenedCells.has(idx) || idx === hitCellIdx) {
-        minesForcedMineSet.delete(idx);
-      }
-    }
+  function prepareLossReveal(hitCellIdx, targetMineCount) {
+    const m = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, targetMineCount));
 
-    const neededOtherMines = Math.max(0, desiredTotalMines - 1);
-    while (minesForcedMineSet.size > neededOtherMines) {
-      const firstVal = minesForcedMineSet.values().next().value;
-      minesForcedMineSet.delete(firstVal);
-    }
-
-    if (minesForcedMineSet.size < neededOtherMines) {
-      const candidates = [];
-      for (let i = 0; i < MINES_TOTAL_CELLS; i++) {
-        if (i !== hitCellIdx && !minesOpenedCells.has(i) && !minesForcedMineSet.has(i)) {
-          candidates.push(i);
+    if (!minesRealMineSet.has(hitCellIdx)) {
+      minesRealMineSet.add(hitCellIdx);
+      for (const idx of Array.from(minesRealMineSet)) {
+        if (idx !== hitCellIdx && !minesOpenedCells.has(idx)) {
+          minesRealMineSet.delete(idx);
+          break;
         }
       }
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-      for (const cand of candidates) {
-        if (minesForcedMineSet.size >= neededOtherMines) break;
-        minesForcedMineSet.add(cand);
+      while (minesRealMineSet.size > m) {
+        for (const idx of minesRealMineSet) {
+          if (idx !== hitCellIdx) {
+            minesRealMineSet.delete(idx);
+            break;
+          }
+        }
       }
     }
+
+    const otherMinesPool = Array.from(minesRealMineSet).filter((idx) => idx !== hitCellIdx);
+    const neededShownMines = Math.max(0, m - 1);
+    minesShownAfterLossSet = new Set(otherMinesPool.slice(0, neededShownMines));
   }
 
   function setMinesStatus(text, type = '') {
@@ -5130,17 +5137,17 @@
         const cellMult = minesOpenedCells.get(idx);
         btn.classList.add('safe-open');
         btn.disabled = true;
-        btn.innerHTML = `<span>💎</span><span class="mine-cell-mult-tag">${cellMult.toFixed(2)}x</span>`;
+        btn.innerHTML = `<span class="mine-cell-icon">💎</span><span class="mine-cell-mult-tag">${cellMult.toFixed(2)}x</span>`;
       } else if (minesRoundEnded) {
         if (idx === minesHitCellIdx) {
           btn.classList.add('mine-hit');
-          btn.textContent = '💥';
-        } else if (minesForcedMineSet.has(idx)) {
+          btn.innerHTML = `<span class="mine-cell-icon">💥</span>`;
+        } else if (minesShownAfterLossSet.has(idx)) {
           btn.classList.add('revealed-mine');
-          btn.textContent = '💣';
+          btn.innerHTML = `<span class="mine-cell-icon">💣</span>`;
         } else {
           btn.classList.add('revealed-safe');
-          btn.textContent = '💎';
+          btn.innerHTML = `<span class="mine-cell-icon">💎</span>`;
         }
         btn.disabled = true;
       } else {
@@ -5225,7 +5232,8 @@
     minesSafeClicks = 0;
     minesCurrentMult = 1.00;
     minesScheduledMaxSafe = plan.maxSafeClicks;
-    minesForcedMineSet = plan.mineSet;
+    minesRealMineSet = plan.mineSet;
+    minesShownAfterLossSet = new Set();
     minesOpenedCells = new Map();
     minesHitCellIdx = -1;
     minesRoundEnded = false;
@@ -5255,7 +5263,7 @@
     const nextSafeCount = minesSafeClicks + 1;
     if (nextSafeCount > minesScheduledMaxSafe) {
       minesHitCellIdx = cellIdx;
-      finalizeMinesForLoss(cellIdx, minesCount);
+      prepareLossReveal(cellIdx, minesCount);
       minesRoundActive = false;
       minesRoundEnded = true;
       setMinesStatus(`Мина! Ставка ${minesBetAmount} ⭐ сгорела`, 'lose');
@@ -5264,11 +5272,11 @@
       return;
     }
 
-    if (minesForcedMineSet.has(cellIdx)) {
-      minesForcedMineSet.delete(cellIdx);
+    if (minesRealMineSet.has(cellIdx)) {
+      minesRealMineSet.delete(cellIdx);
       for (let i = 0; i < MINES_TOTAL_CELLS; i++) {
-        if (i !== cellIdx && !minesOpenedCells.has(i) && !minesForcedMineSet.has(i)) {
-          minesForcedMineSet.add(i);
+        if (i !== cellIdx && !minesOpenedCells.has(i) && !minesRealMineSet.has(i)) {
+          minesRealMineSet.add(i);
           break;
         }
       }
