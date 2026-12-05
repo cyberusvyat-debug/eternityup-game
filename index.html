@@ -4712,647 +4712,131 @@
   </script>
 <script>
 (function () {
-  const MINES_TOTAL_CELLS = 25;
-  const MINES_MIN_COUNT = 1;
-  const MINES_MAX_COUNT = 24;
-  // Маржа создателя 50% => RTP 0.50 (возврат игрокам 50%)
-  const MINES_RTP = 0.50;
-  // Плавность роста множителя: 1.0 = стандартный комбинаторный рост, меньше 1.0 = рост более плавный
-  const MINES_GROWTH_SOFTNESS = 0.42;
-  const minBetValue = typeof MIN_BET === 'number' ? MIN_BET : 15;
+  const ALL_OR_NOTHING_CASE_KEY = 'all_or_nothing';
+  const ALL_OR_NOTHING_TITLE = 'Всё или ничего';
+  const ALL_OR_NOTHING_HUD_LABEL = 'Всё или ничего';
+  const ALL_OR_NOTHING_PRICE = 999;
+  const ALL_OR_NOTHING_IMAGE = './case1.png';
+  const ALL_OR_NOTHING_DROPS = [
+    { type: 'gift', giftId: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000, weight: 83415, isRareGift: true },
+    { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 415085, isRareGift: true }
+  ];
+
+  const casesGrid = document.querySelector('#casesTabScreen .square-cards-grid');
+  const casesTabScreen = document.getElementById('casesTabScreen');
+  const casesScreen = document.getElementById('casesScreen');
+
+  if (!casesGrid || !casesTabScreen || !casesScreen) return;
 
   const styleEl = document.createElement('style');
   styleEl.textContent = `
-    .mines-banner-card .banner-media {
-      background: radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.24) 0%, rgba(239, 68, 68, 0.16) 48%, rgba(11, 13, 16, 0.96) 84%);
+    .all-or-nothing-banner-card .banner-media {
+      background: radial-gradient(circle at 50% 45%, rgba(239, 68, 68, 0.28) 0%, rgba(168, 85, 247, 0.16) 48%, rgba(11, 13, 16, 0.96) 84%);
     }
-    .mines-banner-card .banner-art-ring {
-      border-color: #22c55e;
-      box-shadow: 0 0 22px rgba(34, 197, 94, 0.42), inset 0 0 12px rgba(255, 208, 0, 0.22);
-    }
-    .mines-board-card {
-      width: 100%;
-      background: linear-gradient(160deg, #161c28 0%, #10141d 100%);
-      border: 1px solid #283246;
-      border-radius: 18px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
-    }
-    .mines-grid-5x5 {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-    .mine-cell-btn {
-      aspect-ratio: 1 / 1;
-      border-radius: 11px;
-      border: 1px solid #2b3548;
-      background: linear-gradient(180deg, #1b2230 0%, #121722 100%);
-      color: #e2e8f0;
-      font-size: 18px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      overflow: hidden;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-      user-select: none;
-    }
-    .mine-cell-icon {
-      display: inline-block;
-      font-size: 45px;
-      line-height: 1;
-    }
-    .mine-cell-btn.safe-open .mine-cell-icon {
-      font-size: 36px;
-    }
-    .mine-cell-btn:hover:not(:disabled) {
-      border-color: #ffd000;
-      transform: translateY(-1px);
-    }
-    .mine-cell-btn:active:not(:disabled) {
-      transform: scale(0.96);
-    }
-    .mine-cell-btn:disabled {
-      cursor: default;
-    }
-    .mine-cell-btn.safe-open {
-      background: linear-gradient(180deg, rgba(34, 197, 94, 0.26) 0%, rgba(21, 128, 61, 0.18) 100%);
-      border-color: #22c55e;
-      color: #ffffff;
-    }
-    .mine-cell-mult-tag {
-      font-size: 9px;
-      font-weight: 900;
-      color: #4ade80;
-      line-height: 1;
-    }
-    .mine-cell-btn.mine-hit {
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.42) 0%, rgba(153, 27, 27, 0.32) 100%);
+    .all-or-nothing-banner-card .banner-art-ring {
       border-color: #ef4444;
-    }
-    .mine-cell-btn.revealed-mine {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.45);
-      opacity: 0.85;
-    }
-    .mine-cell-btn.revealed-safe {
-      background: rgba(34, 197, 94, 0.08);
-      border-color: rgba(34, 197, 94, 0.25);
-      opacity: 0.55;
-    }
-    .mines-config-panel {
-      width: 100%;
-      background: #131720;
-      border: 1px solid #252d3c;
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .mines-config-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: #94a3b8;
-    }
-    .mines-stepper-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .mines-step-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid #2d3648;
-      background: #0d1016;
-      color: #ffd000;
-      font-size: 15px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mines-step-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .mines-count-value {
-      min-width: 34px;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 900;
-      color: #ffd000;
-    }
-    .mines-slider {
-      width: 100%;
-      accent-color: #ffd000;
-      cursor: pointer;
-    }
-    .mines-presets-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-    }
-    .mines-preset-btn {
-      background: #0d1016;
-      border: 1px solid #252e3f;
-      color: #cbd5e1;
-      border-radius: 7px;
-      padding: 4px 2px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .mines-preset-btn.active {
-      border-color: #ffd000;
-      background: rgba(255, 208, 0, 0.16);
-      color: #ffd000;
-    }
-    .mines-preset-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .mines-status-msg {
-      min-height: 20px;
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
-      color: #cbd5e1;
-    }
-    .mines-status-msg.win { color: #2ecc71; }
-    .mines-status-msg.lose { color: #f87171; }
-    .mines-status-msg.warn { color: #f97316; }
-    .mines-cashout-btn {
-      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%) !important;
-      color: #05140a !important;
-      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35) !important;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
     }
   `;
   document.head.appendChild(styleEl);
 
-  const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
-  const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
-
-  function applyBalance(nextVal) {
-    if (typeof setAndSaveBalance === 'function') {
-      setAndSaveBalance(nextVal);
-    } else if (typeof balance !== 'undefined') {
-      balance = Math.max(0, Math.floor(Number(nextVal) || 0));
-      const balEl = document.getElementById('totalBalance');
-      if (balEl) balEl.textContent = `${balance} ⭐`;
-    }
-  }
-
-  function currentBalance() {
-    return typeof balance === 'number' ? balance : 0;
-  }
-
-  let minesCount = 3;
-  let minesRoundActive = false;
-  let minesBetAmount = 0;
-  let minesSafeClicks = 0;
-  let minesCurrentMult = 1.00;
-  let minesScheduledMaxSafe = 0;
-  let minesRealMineSet = new Set();
-  let minesShownAfterLossSet = new Set();
-  let minesOpenedCells = new Map();
-  let minesHitCellIdx = -1;
-  let minesRoundEnded = false;
-
   const bannerCard = document.createElement('div');
-  bannerCard.className = 'upgrader-banner-card mines-banner-card';
-  bannerCard.id = 'openMinesBanner';
+  bannerCard.className = 'upgrader-banner-card all-or-nothing-banner-card';
+  bannerCard.id = 'openAllOrNothingCaseBanner';
   bannerCard.setAttribute('role', 'button');
   bannerCard.setAttribute('tabindex', '0');
-  bannerCard.setAttribute('aria-label', 'Открыть игру Мины');
+  bannerCard.setAttribute('aria-label', `Открыть ${ALL_OR_NOTHING_TITLE}`);
   bannerCard.innerHTML = `
     <div class="banner-media">
-      <div class="banner-default-art">
-        <div class="banner-art-ring">💣</div>
-        <span class="banner-pill">5×5 • 1–24 мин</span>
+      <img class="banner-custom-img" id="lobbyAllOrNothingCaseAvatarImg" alt="${ALL_OR_NOTHING_TITLE}">
+      <div class="banner-default-art" id="lobbyAllOrNothingCaseDefaultArt">
+        <div class="banner-art-ring">⚰️</div>
+        <span class="banner-pill">${ALL_OR_NOTHING_PRICE} ⭐ • 85% RTP</span>
       </div>
     </div>
     <div class="banner-footer">
       <div style="min-width: 0;">
-        <div class="banner-footer-title">Мины</div>
-        <div class="banner-footer-desc">Поле 5×5 и множители</div>
+        <div class="banner-footer-title">${ALL_OR_NOTHING_TITLE}</div>
+        <div class="banner-footer-desc">Гроб вампира или Мишка</div>
       </div>
-      <span class="banner-play-chip">→</span>
+      <span class="banner-play-chip">${ALL_OR_NOTHING_PRICE} ⭐</span>
     </div>
   `;
-  if (gamesGrid) gamesGrid.prepend(bannerCard);
+  casesGrid.appendChild(bannerCard);
 
-  const minesScreen = document.createElement('div');
-  minesScreen.className = 'screen-view hidden';
-  minesScreen.id = 'minesScreen';
-  minesScreen.innerHTML = `
-    <div class="app-wrapper">
-      <div class="upgrader-hud-bar">
-        <button type="button" class="back-home-btn" id="backFromMinesBtn">← К играм</button>
-        <div class="hud-stats-group">
-          <div class="hud-chip">
-            <span class="hud-chip-label">Множитель</span>
-            <span class="hud-chip-val chance-accent" id="minesHudMultLabel">1.00x</span>
-          </div>
-          <div class="hud-chip">
-            <span class="hud-chip-label">Выигрыш</span>
-            <span class="hud-chip-val" id="minesHudWinLabel">0 ⭐</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="mines-board-card">
-        <div class="mines-grid-5x5" id="minesGrid5x5"></div>
-      </div>
-
-      <div class="mines-status-msg" id="minesStatusMsg">Выберите число мин (1–24), ставку и нажмите Играть</div>
-
-      <div class="mines-config-panel">
-        <div class="mines-config-top">
-          <span>Количество мин (1–24)</span>
-          <div class="mines-stepper-group">
-            <button type="button" class="mines-step-btn" id="minesMinusBtn">−</button>
-            <span class="mines-count-value" id="minesCountReadout">3</span>
-            <button type="button" class="mines-step-btn" id="minesPlusBtn">+</button>
-          </div>
-        </div>
-        <input type="range" class="mines-slider" id="minesCountSlider" min="1" max="24" value="3">
-        <div class="mines-presets-row">
-          <button type="button" class="mines-preset-btn" data-mines="1">1</button>
-          <button type="button" class="mines-preset-btn active" data-mines="3">3</button>
-          <button type="button" class="mines-preset-btn" data-mines="5">5</button>
-          <button type="button" class="mines-preset-btn" data-mines="10">10</button>
-          <button type="button" class="mines-preset-btn" data-mines="20">20</button>
-        </div>
-      </div>
-
-      <div class="bet-panel">
-        <span>Ставка (мин. ${minBetValue})</span>
-        <div class="bet-input-group">
-          <input type="number" class="bet-input" id="minesBetInput" value="${minBetValue}" min="${minBetValue}" step="1">
-          <span>⭐</span>
-        </div>
-      </div>
-
-      <div class="quick-bet-row">
-        <button type="button" class="quick-bet-btn mines-quick-btn" data-add="15">+15</button>
-        <button type="button" class="quick-bet-btn mines-quick-btn" data-add="50">+50</button>
-        <button type="button" class="quick-bet-btn mines-quick-btn" data-mult="2">x2</button>
-        <button type="button" class="quick-bet-btn mines-quick-btn" data-max="1">Макс</button>
-      </div>
-
-      <button type="button" class="spin-btn" id="minesMainActionBtn">Играть (${minBetValue} ⭐)</button>
-    </div>
-  `;
-  (gamesScreen.parentElement || document.body).appendChild(minesScreen);
-
-  const backFromMinesBtn = document.getElementById('backFromMinesBtn');
-  const minesHudMultLabel = document.getElementById('minesHudMultLabel');
-  const minesHudWinLabel = document.getElementById('minesHudWinLabel');
-  const minesGrid5x5 = document.getElementById('minesGrid5x5');
-  const minesStatusMsg = document.getElementById('minesStatusMsg');
-  const minesMinusBtn = document.getElementById('minesMinusBtn');
-  const minesPlusBtn = document.getElementById('minesPlusBtn');
-  const minesCountReadout = document.getElementById('minesCountReadout');
-  const minesCountSlider = document.getElementById('minesCountSlider');
-  const minesPresetBtns = document.querySelectorAll('.mines-preset-btn');
-  const minesBetInput = document.getElementById('minesBetInput');
-  const minesQuickBtns = document.querySelectorAll('.mines-quick-btn');
-  const minesMainActionBtn = document.getElementById('minesMainActionBtn');
-
-  function computeMinesMultiplier(minesTotal, safeOpenedCount) {
-    const m = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, Math.floor(minesTotal)));
-    const k = Math.max(0, Math.floor(safeOpenedCount));
-    const maxSafe = MINES_TOTAL_CELLS - m;
-    if (k === 0) return 1.00;
-    if (k > maxSafe) return 0;
-
-    let rawRatio = 1;
-    for (let i = 0; i < k; i++) {
-      rawRatio *= (MINES_TOTAL_CELLS - i) / (MINES_TOTAL_CELLS - m - i);
+  const lobbyImg = document.getElementById('lobbyAllOrNothingCaseAvatarImg');
+  const lobbyArt = document.getElementById('lobbyAllOrNothingCaseDefaultArt');
+  if (lobbyImg && lobbyArt) {
+    if (typeof attachImageWithFallback === 'function') {
+      attachImageWithFallback(lobbyImg, lobbyArt, ALL_OR_NOTHING_IMAGE);
+    } else {
+      lobbyImg.onload = () => {
+        lobbyImg.style.display = 'block';
+        lobbyArt.style.display = 'none';
+      };
+      lobbyImg.onerror = () => {
+        lobbyImg.style.display = 'none';
+        lobbyArt.style.display = 'flex';
+      };
+      lobbyImg.src = ALL_OR_NOTHING_IMAGE;
     }
-
-    const softenedGrowth = 1 + (rawRatio - 1) * MINES_GROWTH_SOFTNESS;
-    const mult = MINES_RTP * softenedGrowth;
-    return Math.max(1.01, Math.floor(mult * 100) / 100);
   }
 
-  function getMinesPayout(bet, mult) {
-    return Math.floor((Number(bet) || 0) * (Number(mult) || 0));
-  }
-
-  function precomputeMinesRoundOutcome(minesTotal) {
-    const m = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, Math.floor(minesTotal)));
-    const maxSafe = MINES_TOTAL_CELLS - m;
-    const weights = [];
-
-    for (let k = 0; k <= maxSafe; k++) {
-      const multAtK = k === 0 ? 1.0 : computeMinesMultiplier(m, k);
-      const reachProb = Math.min(0.95, Math.max(0.02, MINES_RTP / Math.max(1.0, multAtK)));
-      weights.push(k === maxSafe ? 0.04 : Math.max(0.03, reachProb * 100));
+  const origGetActiveCaseConfig = typeof getActiveCaseConfig === 'function' ? getActiveCaseConfig : null;
+  window.getActiveCaseConfig = function () {
+    if (typeof activeCaseKey !== 'undefined' && activeCaseKey === ALL_OR_NOTHING_CASE_KEY) {
+      return {
+        key: ALL_OR_NOTHING_CASE_KEY,
+        title: ALL_OR_NOTHING_TITLE,
+        hudLabel: ALL_OR_NOTHING_HUD_LABEL,
+        price: ALL_OR_NOTHING_PRICE,
+        drops: ALL_OR_NOTHING_DROPS,
+        image: ALL_OR_NOTHING_IMAGE,
+        fallbackEmoji: '⚰️'
+      };
     }
-
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    let roll = Math.random() * totalWeight;
-    let chosenSafe = 0;
-    for (let k = 0; k <= maxSafe; k++) {
-      roll -= weights[k];
-      if (roll <= 0) {
-        chosenSafe = k;
-        break;
-      }
-    }
-
-    const indices = Array.from({ length: MINES_TOTAL_CELLS }, (_, idx) => idx);
-    for (let i = indices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [indices[i], indices[j]] = [indices[j], indices[i]];
-    }
-
-    return {
-      maxSafeClicks: chosenSafe,
-      mineSet: new Set(indices.slice(0, m))
+    return origGetActiveCaseConfig ? origGetActiveCaseConfig() : {
+      key: 'starter',
+      title: 'Начальный кейс',
+      hudLabel: 'Начальный',
+      price: 10,
+      drops: ALL_OR_NOTHING_DROPS,
+      image: ALL_OR_NOTHING_IMAGE,
+      fallbackEmoji: '📦'
     };
-  }
+  };
 
-  function prepareLossReveal(hitCellIdx, targetMineCount) {
-    const m = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, targetMineCount));
-
-    if (!minesRealMineSet.has(hitCellIdx)) {
-      minesRealMineSet.add(hitCellIdx);
-      for (const idx of Array.from(minesRealMineSet)) {
-        if (idx !== hitCellIdx && !minesOpenedCells.has(idx)) {
-          minesRealMineSet.delete(idx);
-          break;
-        }
-      }
-      while (minesRealMineSet.size > m) {
-        for (const idx of minesRealMineSet) {
-          if (idx !== hitCellIdx) {
-            minesRealMineSet.delete(idx);
-            break;
-          }
-        }
-      }
+  function openAllOrNothingCaseScreen() {
+    if (typeof profile !== 'undefined' && (!profile || !profile.isBound)) {
+      if (typeof updateBindGateVisibility === 'function') updateBindGateVisibility();
+      return;
     }
+    if (typeof isSpinning !== 'undefined' && isSpinning) return;
+    if (typeof isOpeningCase !== 'undefined' && isOpeningCase) return;
+    if (typeof hasActiveRocketStake === 'function' && hasActiveRocketStake()) return;
 
-    const otherMinesPool = Array.from(minesRealMineSet).filter((idx) => idx !== hitCellIdx);
-    const neededShownMines = Math.max(0, m - 1);
-    minesShownAfterLossSet = new Set(otherMinesPool.slice(0, neededShownMines));
-  }
-
-  function setMinesStatus(text, type = '') {
-    minesStatusMsg.textContent = text;
-    minesStatusMsg.className = `mines-status-msg ${type}`;
-  }
-
-  function getMinesBetInputVal() {
-    const val = Math.floor(Number(minesBetInput.value));
-    return Number.isFinite(val) ? val : minBetValue;
-  }
-
-  function renderMinesBoard() {
-    minesGrid5x5.innerHTML = '';
-    for (let idx = 0; idx < MINES_TOTAL_CELLS; idx++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mine-cell-btn';
-      btn.dataset.idx = String(idx);
-
-      if (minesOpenedCells.has(idx)) {
-        const cellMult = minesOpenedCells.get(idx);
-        btn.classList.add('safe-open');
-        btn.disabled = true;
-        btn.innerHTML = `<span class="mine-cell-icon">💎</span><span class="mine-cell-mult-tag">${cellMult.toFixed(2)}x</span>`;
-      } else if (minesRoundEnded) {
-        if (idx === minesHitCellIdx) {
-          btn.classList.add('mine-hit');
-          btn.innerHTML = `<span class="mine-cell-icon">💥</span>`;
-        } else if (minesShownAfterLossSet.has(idx)) {
-          btn.classList.add('revealed-mine');
-          btn.innerHTML = `<span class="mine-cell-icon">💣</span>`;
-        } else {
-          btn.classList.add('revealed-safe');
-          btn.innerHTML = `<span class="mine-cell-icon">💎</span>`;
-        }
-        btn.disabled = true;
-      } else {
-        btn.textContent = '❓';
-        btn.disabled = !minesRoundActive;
-      }
-
-      btn.addEventListener('click', () => handleMineCellClick(idx));
-      minesGrid5x5.appendChild(btn);
-    }
-  }
-
-  function updateMinesUI() {
-    minesCountReadout.textContent = String(minesCount);
-    if (Number(minesCountSlider.value) !== minesCount) {
-      minesCountSlider.value = String(minesCount);
-    }
-    minesPresetBtns.forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.mines) === minesCount);
-      b.disabled = minesRoundActive;
-    });
-
-    minesMinusBtn.disabled = minesRoundActive || minesCount <= MINES_MIN_COUNT;
-    minesPlusBtn.disabled = minesRoundActive || minesCount >= MINES_MAX_COUNT;
-    minesCountSlider.disabled = minesRoundActive;
-    minesBetInput.disabled = minesRoundActive;
-    backFromMinesBtn.disabled = minesRoundActive;
-    minesQuickBtns.forEach((b) => (b.disabled = minesRoundActive));
-
-    const previewBet = Math.max(minBetValue, getMinesBetInputVal());
-    if (minesRoundActive) {
-      const displayMult = minesSafeClicks === 0 ? 1.00 : minesCurrentMult;
-      const payout = minesSafeClicks === 0 ? 0 : getMinesPayout(minesBetAmount, displayMult);
-      minesHudMultLabel.textContent = `${displayMult.toFixed(2)}x`;
-      minesHudWinLabel.textContent = `${payout} ⭐`;
-
-      if (minesSafeClicks > 0) {
-        minesMainActionBtn.textContent = `Забрать ${payout} ⭐ (${displayMult.toFixed(2)}x)`;
-        minesMainActionBtn.classList.add('mines-cashout-btn');
-        minesMainActionBtn.disabled = false;
-      } else {
-        minesMainActionBtn.textContent = `Выберите клетку (${minesBetAmount} ⭐)`;
-        minesMainActionBtn.classList.remove('mines-cashout-btn');
-        minesMainActionBtn.disabled = true;
-      }
+    if (typeof stopRocketEngine === 'function') stopRocketEngine();
+    if (typeof setActiveBottomTab === 'function') setActiveBottomTab('cases');
+    if (typeof hideAllScreens === 'function') {
+      hideAllScreens();
     } else {
-      const firstMult = computeMinesMultiplier(minesCount, 1);
-      minesHudMultLabel.textContent = `1-й: ${firstMult.toFixed(2)}x`;
-      minesHudWinLabel.textContent = `${getMinesPayout(previewBet, firstMult)} ⭐`;
-      minesMainActionBtn.textContent = `Играть (${previewBet} ⭐)`;
-      minesMainActionBtn.classList.remove('mines-cashout-btn');
-      minesMainActionBtn.disabled = false;
+      document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
+    }
+
+    activeCaseKey = ALL_OR_NOTHING_CASE_KEY;
+    casesScreen.classList.remove('hidden');
+
+    if (typeof applyActiveCaseHeaderAndDrops === 'function') {
+      applyActiveCaseHeaderAndDrops();
     }
   }
 
-  function setMinesCountValue(nextCount) {
-    if (minesRoundActive) return;
-    minesCount = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, Math.floor(Number(nextCount) || MINES_MIN_COUNT)));
-    updateMinesUI();
-  }
-
-  function startMinesRound() {
-    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
-    if (minesRoundActive) return;
-
-    const bet = getMinesBetInputVal();
-    if (bet < minBetValue) {
-      minesBetInput.value = minBetValue;
-      setMinesStatus(`Минимальная ставка — ${minBetValue} ⭐`, 'warn');
-      updateMinesUI();
-      return;
-    }
-    if (bet > currentBalance()) {
-      setMinesStatus('Недостаточно звёзд на балансе', 'warn');
-      return;
-    }
-
-    applyBalance(currentBalance() - bet);
-
-    const plan = precomputeMinesRoundOutcome(minesCount);
-    minesBetAmount = bet;
-    minesSafeClicks = 0;
-    minesCurrentMult = 1.00;
-    minesScheduledMaxSafe = plan.maxSafeClicks;
-    minesRealMineSet = plan.mineSet;
-    minesShownAfterLossSet = new Set();
-    minesOpenedCells = new Map();
-    minesHitCellIdx = -1;
-    minesRoundEnded = false;
-    minesRoundActive = true;
-
-    setMinesStatus(`Раунд начат! Мин: ${minesCount}. Нажмите на клетку 5×5`, '');
-    renderMinesBoard();
-    updateMinesUI();
-  }
-
-  function cashoutMinesRound() {
-    if (!minesRoundActive || minesSafeClicks <= 0) return;
-    const payout = getMinesPayout(minesBetAmount, minesCurrentMult);
-    const multUsed = minesCurrentMult;
-
-    minesRoundActive = false;
-    minesRoundEnded = true;
-    applyBalance(currentBalance() + payout);
-    setMinesStatus(`Вы забрали ${payout} ⭐ (${multUsed.toFixed(2)}x)!`, 'win');
-    renderMinesBoard();
-    updateMinesUI();
-  }
-
-  function handleMineCellClick(cellIdx) {
-    if (!minesRoundActive || minesRoundEnded || minesOpenedCells.has(cellIdx)) return;
-
-    const nextSafeCount = minesSafeClicks + 1;
-    if (nextSafeCount > minesScheduledMaxSafe) {
-      minesHitCellIdx = cellIdx;
-      prepareLossReveal(cellIdx, minesCount);
-      minesRoundActive = false;
-      minesRoundEnded = true;
-      setMinesStatus(`Мина! Ставка ${minesBetAmount} ⭐ сгорела`, 'lose');
-      renderMinesBoard();
-      updateMinesUI();
-      return;
-    }
-
-    if (minesRealMineSet.has(cellIdx)) {
-      minesRealMineSet.delete(cellIdx);
-      for (let i = 0; i < MINES_TOTAL_CELLS; i++) {
-        if (i !== cellIdx && !minesOpenedCells.has(i) && !minesRealMineSet.has(i)) {
-          minesRealMineSet.add(i);
-          break;
-        }
-      }
-    }
-
-    const stepMult = computeMinesMultiplier(minesCount, nextSafeCount);
-    minesSafeClicks = nextSafeCount;
-    minesCurrentMult = stepMult;
-    minesOpenedCells.set(cellIdx, stepMult);
-
-    const maxSafePossible = MINES_TOTAL_CELLS - minesCount;
-    const currentPayout = getMinesPayout(minesBetAmount, minesCurrentMult);
-
-    if (minesSafeClicks >= maxSafePossible) {
-      minesRoundActive = false;
-      minesRoundEnded = true;
-      applyBalance(currentBalance() + currentPayout);
-      setMinesStatus(`Все безопасные клетки открыты! Выигрыш ${currentPayout} ⭐ (${minesCurrentMult.toFixed(2)}x)`, 'win');
-    } else {
-      setMinesStatus(`Безопасно! Множитель ${minesCurrentMult.toFixed(2)}x • Выигрыш: ${currentPayout} ⭐`, 'win');
-    }
-
-    renderMinesBoard();
-    updateMinesUI();
-  }
-
-  minesMinusBtn.addEventListener('click', () => setMinesCountValue(minesCount - 1));
-  minesPlusBtn.addEventListener('click', () => setMinesCountValue(minesCount + 1));
-  minesCountSlider.addEventListener('input', () => setMinesCountValue(minesCountSlider.value));
-  minesPresetBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setMinesCountValue(btn.dataset.mines));
-  });
-
-  minesBetInput.addEventListener('input', updateMinesUI);
-  minesBetInput.addEventListener('change', () => {
-    if (getMinesBetInputVal() < minBetValue) minesBetInput.value = minBetValue;
-    updateMinesUI();
-  });
-
-  minesQuickBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (minesRoundActive || minesBetInput.disabled) return;
-      let cur = Math.max(minBetValue, getMinesBetInputVal());
-      if (btn.dataset.add) cur += Number(btn.dataset.add);
-      else if (btn.dataset.mult) cur *= Number(btn.dataset.mult);
-      else if (btn.dataset.max) cur = Math.max(minBetValue, currentBalance());
-      minesBetInput.value = Math.max(minBetValue, Math.floor(cur));
-      updateMinesUI();
-    });
-  });
-
-  minesMainActionBtn.addEventListener('click', () => {
-    if (minesRoundActive) cashoutMinesRound();
-    else startMinesRound();
-  });
-
-  function openMinesGame() {
-    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
-    document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
-    minesScreen.classList.remove('hidden');
-    renderMinesBoard();
-    updateMinesUI();
-  }
-
-  bannerCard.addEventListener('click', openMinesGame);
+  bannerCard.addEventListener('click', openAllOrNothingCaseScreen);
   bannerCard.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      openMinesGame();
+      openAllOrNothingCaseScreen();
     }
-  });
-
-  backFromMinesBtn.addEventListener('click', () => {
-    if (minesRoundActive) return;
-    minesScreen.classList.add('hidden');
-    if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
   });
 })();
 </script>
