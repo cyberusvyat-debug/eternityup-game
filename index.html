@@ -5074,6 +5074,40 @@
     };
   }
 
+  // Оставляет 1 взрыв (💥) на проигрышной клетке и ровно (targetMineCount - 1) обычных мин (💣) на остальных
+  function finalizeMinesForLoss(hitCellIdx, targetMineCount) {
+    const desiredTotalMines = Math.min(MINES_MAX_COUNT, Math.max(MINES_MIN_COUNT, targetMineCount));
+    minesForcedMineSet.delete(hitCellIdx);
+    for (const idx of Array.from(minesForcedMineSet)) {
+      if (minesOpenedCells.has(idx) || idx === hitCellIdx) {
+        minesForcedMineSet.delete(idx);
+      }
+    }
+
+    const neededOtherMines = Math.max(0, desiredTotalMines - 1);
+    while (minesForcedMineSet.size > neededOtherMines) {
+      const firstVal = minesForcedMineSet.values().next().value;
+      minesForcedMineSet.delete(firstVal);
+    }
+
+    if (minesForcedMineSet.size < neededOtherMines) {
+      const candidates = [];
+      for (let i = 0; i < MINES_TOTAL_CELLS; i++) {
+        if (i !== hitCellIdx && !minesOpenedCells.has(i) && !minesForcedMineSet.has(i)) {
+          candidates.push(i);
+        }
+      }
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      for (const cand of candidates) {
+        if (minesForcedMineSet.size >= neededOtherMines) break;
+        minesForcedMineSet.add(cand);
+      }
+    }
+  }
+
   function setMinesStatus(text, type = '') {
     minesStatusMsg.textContent = text;
     minesStatusMsg.className = `mines-status-msg ${type}`;
@@ -5220,10 +5254,8 @@
 
     const nextSafeCount = minesSafeClicks + 1;
     if (nextSafeCount > minesScheduledMaxSafe) {
-      if (!minesForcedMineSet.has(cellIdx)) {
-        minesForcedMineSet.add(cellIdx);
-      }
       minesHitCellIdx = cellIdx;
+      finalizeMinesForLoss(cellIdx, minesCount);
       minesRoundActive = false;
       minesRoundEnded = true;
       setMinesStatus(`Мина! Ставка ${minesBetAmount} ⭐ сгорела`, 'lose');
