@@ -4718,8 +4718,8 @@
   const ALL_OR_NOTHING_PRICE = 999;
   const ALL_OR_NOTHING_IMAGE = './case1.png';
   const ALL_OR_NOTHING_DROPS = [
-    { type: 'gift', giftId: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000, weight: 83415, isRareGift: true },
-    { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 415085, isRareGift: true }
+    { type: 'gift', giftId: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000, weight: 5, isRareGift: true },
+    { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 95, isRareGift: true }
   ];
 
   const casesGrid = document.querySelector('#casesTabScreen .square-cards-grid');
@@ -4730,12 +4730,33 @@
 
   const styleEl = document.createElement('style');
   styleEl.textContent = `
+    .all-or-nothing-banner-card {
+      cursor: pointer;
+    }
     .all-or-nothing-banner-card .banner-media {
       background: radial-gradient(circle at 50% 45%, rgba(239, 68, 68, 0.28) 0%, rgba(168, 85, 247, 0.16) 48%, rgba(11, 13, 16, 0.96) 84%);
     }
     .all-or-nothing-banner-card .banner-art-ring {
       border-color: #ef4444;
       box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
+    }
+    .all-or-nothing-img-btn {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .all-or-nothing-img-btn .banner-custom-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
     }
   `;
   document.head.appendChild(styleEl);
@@ -4748,10 +4769,12 @@
   bannerCard.setAttribute('aria-label', `Открыть ${ALL_OR_NOTHING_TITLE}`);
   bannerCard.innerHTML = `
     <div class="banner-media">
-      <img class="banner-custom-img" id="lobbyAllOrNothingCaseAvatarImg" alt="${ALL_OR_NOTHING_TITLE}">
+      <button type="button" class="all-or-nothing-img-btn" id="allOrNothingCardImgBtn" aria-label="Картинка кейса ${ALL_OR_NOTHING_TITLE}">
+        <img class="banner-custom-img" id="lobbyAllOrNothingCaseAvatarImg" alt="${ALL_OR_NOTHING_TITLE}">
+      </button>
       <div class="banner-default-art" id="lobbyAllOrNothingCaseDefaultArt">
         <div class="banner-art-ring">⚰️</div>
-        <span class="banner-pill">${ALL_OR_NOTHING_PRICE} ⭐ • 85% RTP</span>
+        <span class="banner-pill">${ALL_OR_NOTHING_PRICE} ⭐ • 5% / 95%</span>
       </div>
     </div>
     <div class="banner-footer">
@@ -4766,21 +4789,22 @@
 
   const lobbyImg = document.getElementById('lobbyAllOrNothingCaseAvatarImg');
   const lobbyArt = document.getElementById('lobbyAllOrNothingCaseDefaultArt');
-  if (lobbyImg && lobbyArt) {
-    if (typeof attachImageWithFallback === 'function') {
-      attachImageWithFallback(lobbyImg, lobbyArt, ALL_OR_NOTHING_IMAGE);
-    } else {
-      lobbyImg.onload = () => {
-        lobbyImg.style.display = 'block';
-        lobbyArt.style.display = 'none';
-      };
-      lobbyImg.onerror = () => {
-        lobbyImg.style.display = 'none';
-        lobbyArt.style.display = 'flex';
-      };
-      lobbyImg.src = ALL_OR_NOTHING_IMAGE;
-    }
+  const cardImgBtn = document.getElementById('allOrNothingCardImgBtn');
+
+  function applyStarterStyleMedia(imgEl, fallbackEl, src) {
+    if (!imgEl || !fallbackEl) return;
+    imgEl.onload = () => {
+      imgEl.style.display = 'block';
+      fallbackEl.style.display = 'none';
+    };
+    imgEl.onerror = () => {
+      imgEl.style.display = 'none';
+      fallbackEl.style.display = 'flex';
+    };
+    imgEl.src = src;
   }
+
+  applyStarterStyleMedia(lobbyImg, lobbyArt, ALL_OR_NOTHING_IMAGE);
 
   const origGetActiveCaseConfig = typeof getActiveCaseConfig === 'function' ? getActiveCaseConfig : null;
   window.getActiveCaseConfig = function () {
@@ -4838,6 +4862,13 @@
       openAllOrNothingCaseScreen();
     }
   });
+
+  if (cardImgBtn) {
+    cardImgBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openAllOrNothingCaseScreen();
+    });
+  }
 })();
 </script>
   
