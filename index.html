@@ -1842,6 +1842,19 @@
             <div class="case-below-price">249 ⭐</div>
           </div>
         </div>
+
+        <div class="case-tile-stack">
+          <div class="case-png-card" id="openSecretCaseBanner" role="button" tabindex="0" aria-label="Открыть Засекреченный кейс">
+            <img class="case-png-frame-img" id="lobbySecretCaseAvatarImg" alt="Засекреченный кейс">
+            <div class="case-png-fallback" id="lobbySecretCaseDefaultArt">
+              <div class="banner-art-ring">🕵️</div>
+            </div>
+          </div>
+          <div class="case-below-caption" aria-hidden="true">
+            <div class="case-below-title">Засекреченный кейс</div>
+            <div class="case-below-price">499 ⭐</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1956,7 +1969,7 @@
           <div class="case-header-row">
             <button type="button" class="case-clickable-trigger" id="caseImageTriggerBtn" title="Открыть кейс">
               <div class="case-avatar-box">
-                <img class="case-avatar-img" id="caseScreenAvatarImg" alt="Фарм кейс">
+                <img class="case-avatar-img" id="caseScreenAvatarImg" alt="Кейс">
                 <span class="case-avatar-fallback" id="caseScreenAvatarFallback">📦</span>
               </div>
               <div class="case-title-group">
@@ -2188,6 +2201,20 @@
       { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 324, isRareGift: true }
     ];
 
+    // Засекреченный кейс: цена 499 ⭐, средний дроп ~424.15 ⭐ (маржа создателя 15%)
+    const SECRET_CASE_IMAGE = './sekret-case.png';
+    const SECRET_CASE_PRICE = 499;
+    const SECRET_CASE_DROPS = [
+      { type: 'gift', giftId: 'pen', name: 'Fine Pen', emoji: '✒️', price: 2500, weight: 4, isRareGift: true },
+      { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 30, isRareGift: true },
+      { type: 'gift', giftId: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500, weight: 60, isRareGift: true },
+      { type: 'gift', giftId: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500, weight: 60, isRareGift: true },
+      { type: 'gift', giftId: 'mask', name: 'Myth Mask', emoji: '👺', price: 500, weight: 60, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Самоцвет', emoji: '💎', price: 100, weight: 600, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 1200, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 8036, isRareGift: true }
+    ];
+
     // Красный кейс: цена 50 ⭐, средний дроп ~42.50 ⭐ (маржа создателя 15%)
     const RED_CASE_PRICE = 50;
     const RED_CASE_DROPS = [
@@ -2388,6 +2415,7 @@
     const openStarterCaseBanner = document.getElementById('openStarterCaseBanner');
     const openRedCaseBanner = document.getElementById('openRedCaseBanner');
     const openEternityCaseBanner = document.getElementById('openEternityCaseBanner');
+    const openSecretCaseBanner = document.getElementById('openSecretCaseBanner');
     const upgraderBannerImg = document.getElementById('upgraderBannerImg');
     const upgraderDefaultArt = document.getElementById('upgraderDefaultArt');
     const lobbyCaseAvatarImg = document.getElementById('lobbyCaseAvatarImg');
@@ -2396,6 +2424,8 @@
     const lobbyRedCaseDefaultArt = document.getElementById('lobbyRedCaseDefaultArt');
     const lobbyEternityCaseAvatarImg = document.getElementById('lobbyEternityCaseAvatarImg');
     const lobbyEternityCaseDefaultArt = document.getElementById('lobbyEternityCaseDefaultArt');
+    const lobbySecretCaseAvatarImg = document.getElementById('lobbySecretCaseAvatarImg');
+    const lobbySecretCaseDefaultArt = document.getElementById('lobbySecretCaseDefaultArt');
     const caseScreenAvatarImg = document.getElementById('caseScreenAvatarImg');
     const caseScreenAvatarFallback = document.getElementById('caseScreenAvatarFallback');
     const backToHomeBtn = document.getElementById('backToHomeBtn');
@@ -2471,6 +2501,29 @@
     chanceCircle.style.strokeDasharray = `${circumference} ${circumference}`;
     chanceCircle.style.strokeDashoffset = `${circumference}`;
 
+    function attachImageWithFallback(imgEl, fallbackEl, primaryUrl, fallbackUrl = '') {
+      if (!imgEl || !fallbackEl) return;
+      const cleanPrimary = (primaryUrl || '').trim();
+      const cleanFallback = (fallbackUrl || '').trim();
+      if (!cleanPrimary && !cleanFallback) return;
+
+      let triedFallback = false;
+      imgEl.onload = () => {
+        imgEl.style.display = 'block';
+        fallbackEl.style.display = 'none';
+      };
+      imgEl.onerror = () => {
+        if (!triedFallback && cleanFallback && imgEl.src !== cleanFallback) {
+          triedFallback = true;
+          imgEl.src = cleanFallback;
+          return;
+        }
+        imgEl.style.display = 'none';
+        fallbackEl.style.display = 'flex';
+      };
+      imgEl.src = cleanPrimary || cleanFallback;
+    }
+
     function initBannerMedia() {
       const customSrc = (UPGRADER_BANNER_IMAGE || '').trim();
       if (customSrc) {
@@ -2533,11 +2586,27 @@
           lobbyEternityCaseDefaultArt.style.display = 'flex';
         };
       }
+
+      const secretSrc = (SECRET_CASE_IMAGE || '').trim();
+      if (secretSrc && lobbySecretCaseAvatarImg && lobbySecretCaseDefaultArt) {
+        attachImageWithFallback(lobbySecretCaseAvatarImg, lobbySecretCaseDefaultArt, secretSrc);
+      }
     }
 
     let activeCaseKey = 'starter';
 
     function getActiveCaseConfig() {
+      if (activeCaseKey === 'secret') {
+        return {
+          key: 'secret',
+          title: 'Засекреченный кейс',
+          hudLabel: 'Засекреченный',
+          price: SECRET_CASE_PRICE,
+          drops: SECRET_CASE_DROPS,
+          image: SECRET_CASE_IMAGE,
+          fallbackEmoji: '🕵️'
+        };
+      }
       if (activeCaseKey === 'eternity') {
         return {
           key: 'eternity',
@@ -2584,16 +2653,8 @@
 
       const imgUrl = (cfg.image || '').trim();
       if (imgUrl) {
-        caseScreenAvatarImg.src = imgUrl;
-        caseScreenAvatarImg.onload = () => {
-          caseScreenAvatarImg.style.display = 'block';
-          caseScreenAvatarFallback.style.display = 'none';
-        };
-        caseScreenAvatarImg.onerror = () => {
-          caseScreenAvatarImg.style.display = 'none';
-          caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
-          caseScreenAvatarFallback.style.display = 'inline-flex';
-        };
+        caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
+        attachImageWithFallback(caseScreenAvatarImg, caseScreenAvatarFallback, imgUrl);
       } else {
         caseScreenAvatarImg.style.display = 'none';
         caseScreenAvatarFallback.textContent = cfg.fallbackEmoji;
@@ -2669,7 +2730,9 @@
         updateBindGateVisibility();
         return;
       }
-      if (caseKey === 'eternity') {
+      if (caseKey === 'secret') {
+        activeCaseKey = 'secret';
+      } else if (caseKey === 'eternity') {
         activeCaseKey = 'eternity';
       } else if (caseKey === 'red') {
         activeCaseKey = 'red';
@@ -2726,6 +2789,16 @@
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           showStarterCaseScreen('eternity');
+        }
+      });
+    }
+
+    if (openSecretCaseBanner) {
+      openSecretCaseBanner.addEventListener('click', () => showStarterCaseScreen('secret'));
+      openSecretCaseBanner.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showStarterCaseScreen('secret');
         }
       });
     }
