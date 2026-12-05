@@ -5356,5 +5356,135 @@
   });
 })();
 </script>
+</script>  
+(function () {
+  const ALL_OR_NOTHING_CASE_KEY = 'all_or_nothing';
+  const ALL_OR_NOTHING_TITLE = 'Всё или ничего';
+  const ALL_OR_NOTHING_HUD_LABEL = 'Всё или ничего';
+  const ALL_OR_NOTHING_PRICE = 999;
+  const ALL_OR_NOTHING_IMAGE = './case1.png';
+  const ALL_OR_NOTHING_DROPS = [
+    { type: 'gift', giftId: 'coffin', name: 'Гроб вампира', emoji: '⚰️', price: 5000, weight: 83415, isRareGift: true },
+    { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 415085, isRareGift: true }
+  ];
+
+  const casesGrid = document.querySelector('#casesTabScreen .square-cards-grid');
+  const casesTabScreen = document.getElementById('casesTabScreen');
+  const casesScreen = document.getElementById('casesScreen');
+
+  if (!casesGrid || !casesTabScreen || !casesScreen) return;
+
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `
+    .all-or-nothing-banner-card .banner-media {
+      background: radial-gradient(circle at 50% 45%, rgba(239, 68, 68, 0.28) 0%, rgba(168, 85, 247, 0.16) 48%, rgba(11, 13, 16, 0.96) 84%);
+    }
+    .all-or-nothing-banner-card .banner-art-ring {
+      border-color: #ef4444;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
+    }
+  `;
+  document.head.appendChild(styleEl);
+
+  const bannerCard = document.createElement('div');
+  bannerCard.className = 'upgrader-banner-card all-or-nothing-banner-card';
+  bannerCard.id = 'openAllOrNothingCaseBanner';
+  bannerCard.setAttribute('role', 'button');
+  bannerCard.setAttribute('tabindex', '0');
+  bannerCard.setAttribute('aria-label', `Открыть ${ALL_OR_NOTHING_TITLE}`);
+  bannerCard.innerHTML = `
+    <div class="banner-media">
+      <img class="banner-custom-img" id="lobbyAllOrNothingCaseAvatarImg" alt="${ALL_OR_NOTHING_TITLE}">
+      <div class="banner-default-art" id="lobbyAllOrNothingCaseDefaultArt">
+        <div class="banner-art-ring">⚰️</div>
+        <span class="banner-pill">${ALL_OR_NOTHING_PRICE} ⭐ • 85% RTP</span>
+      </div>
+    </div>
+    <div class="banner-footer">
+      <div style="min-width: 0;">
+        <div class="banner-footer-title">${ALL_OR_NOTHING_TITLE}</div>
+        <div class="banner-footer-desc">Гроб вампира или Мишка</div>
+      </div>
+      <span class="banner-play-chip">${ALL_OR_NOTHING_PRICE} ⭐</span>
+    </div>
+  `;
+  casesGrid.appendChild(bannerCard);
+
+  const lobbyImg = document.getElementById('lobbyAllOrNothingCaseAvatarImg');
+  const lobbyArt = document.getElementById('lobbyAllOrNothingCaseDefaultArt');
+  if (lobbyImg && lobbyArt) {
+    if (typeof attachImageWithFallback === 'function') {
+      attachImageWithFallback(lobbyImg, lobbyArt, ALL_OR_NOTHING_IMAGE);
+    } else {
+      lobbyImg.onload = () => {
+        lobbyImg.style.display = 'block';
+        lobbyArt.style.display = 'none';
+      };
+      lobbyImg.onerror = () => {
+        lobbyImg.style.display = 'none';
+        lobbyArt.style.display = 'flex';
+      };
+      lobbyImg.src = ALL_OR_NOTHING_IMAGE;
+    }
+  }
+
+  const origGetActiveCaseConfig = typeof getActiveCaseConfig === 'function' ? getActiveCaseConfig : null;
+  window.getActiveCaseConfig = function () {
+    if (typeof activeCaseKey !== 'undefined' && activeCaseKey === ALL_OR_NOTHING_CASE_KEY) {
+      return {
+        key: ALL_OR_NOTHING_CASE_KEY,
+        title: ALL_OR_NOTHING_TITLE,
+        hudLabel: ALL_OR_NOTHING_HUD_LABEL,
+        price: ALL_OR_NOTHING_PRICE,
+        drops: ALL_OR_NOTHING_DROPS,
+        image: ALL_OR_NOTHING_IMAGE,
+        fallbackEmoji: '⚰️'
+      };
+    }
+    return origGetActiveCaseConfig ? origGetActiveCaseConfig() : {
+      key: 'starter',
+      title: 'Начальный кейс',
+      hudLabel: 'Начальный',
+      price: 10,
+      drops: ALL_OR_NOTHING_DROPS,
+      image: ALL_OR_NOTHING_IMAGE,
+      fallbackEmoji: '📦'
+    };
+  };
+
+  function openAllOrNothingCaseScreen() {
+    if (typeof profile !== 'undefined' && (!profile || !profile.isBound)) {
+      if (typeof updateBindGateVisibility === 'function') updateBindGateVisibility();
+      return;
+    }
+    if (typeof isSpinning !== 'undefined' && isSpinning) return;
+    if (typeof isOpeningCase !== 'undefined' && isOpeningCase) return;
+    if (typeof hasActiveRocketStake === 'function' && hasActiveRocketStake()) return;
+
+    if (typeof stopRocketEngine === 'function') stopRocketEngine();
+    if (typeof setActiveBottomTab === 'function') setActiveBottomTab('cases');
+    if (typeof hideAllScreens === 'function') {
+      hideAllScreens();
+    } else {
+      document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
+    }
+
+    activeCaseKey = ALL_OR_NOTHING_CASE_KEY;
+    casesScreen.classList.remove('hidden');
+
+    if (typeof applyActiveCaseHeaderAndDrops === 'function') {
+      applyActiveCaseHeaderAndDrops();
+    }
+  }
+
+  bannerCard.addEventListener('click', openAllOrNothingCaseScreen);
+  bannerCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openAllOrNothingCaseScreen();
+    }
+  });
+})();
+</script>  
   
 </body>
