@@ -1902,8 +1902,6 @@
               <div class="rocket-star md" style="left: 31%; bottom: 612px;"></div>
               <div class="rocket-star sm" style="left: 71%; bottom: 628px;"></div>
             </div>
-
-
           </div>
 
           <div class="rocket-main-readout" id="rocketMainReadout">10.0s</div>
@@ -1936,7 +1934,7 @@
       </div>
     </div>
 
-    <!-- Экран открытия Начального кейса в стиле CS2 -->
+    <!-- Экран открытия кейсов в стиле CS2 -->
     <div class="screen-view hidden" id="casesScreen">
       <div class="app-wrapper">
         <div class="upgrader-hud-bar">
@@ -2150,52 +2148,57 @@
 
   <script>
     const MIN_BET = 15;
+    // Маржа создателя 15% => RTP 85% во всех режимах
+    const CREATOR_MARGIN = 0.15;
     const HOUSE_RTP_PERCENT = 85;
     const INITIAL_BALANCE = 100;
 
-    // Параметры игры «Ракета»
+    // Параметры игры «Ракета» (маржа 15% / RTP 85%)
     const ROCKET_BETTING_MS = 10000;
     const ROCKET_COOLDOWN_MS = 2400;
-    const ROCKET_RTP_FACTOR = 0.88;
-    const ROCKET_INSTANT_CRASH_CHANCE = 0.12;
+    const ROCKET_RTP_FACTOR = 0.85;
+    const ROCKET_INSTANT_CRASH_CHANCE = 0.15;
 
     const FARM_CASE_IMAGE = './farm-case.png';
     const RED_CASE_IMAGE = './Red-case.png';
 
+    // Начальный кейс: цена 10 ⭐, средний дроп ~8.50 ⭐ (маржа создателя 15%)
     const STARTER_CASE_PRICE = 10;
     const STARTER_CASE_DROPS = [
-      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 5, isRareGift: true },
-      { type: 'gift', giftId: 'heart', name: 'Сердечко', emoji: '💝', price: 15, weight: 5, isRareGift: true },
-      { type: 'stars', stars: 15, name: '15 ⭐', emoji: '✨', weight: 10, isRareGift: false },
-      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '💫', weight: 15, isRareGift: false },
-      { type: 'stars', stars: 6, name: '6 ⭐', emoji: '🌟', weight: 30, isRareGift: false },
-      { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 35, isRareGift: false }
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 8, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердечко', emoji: '💝', price: 15, weight: 8, isRareGift: true },
+      { type: 'stars', stars: 15, name: '15 ⭐', emoji: '✨', weight: 12, isRareGift: false },
+      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '💫', weight: 20, isRareGift: false },
+      { type: 'stars', stars: 6, name: '6 ⭐', emoji: '🌟', weight: 27, isRareGift: false },
+      { type: 'stars', stars: 3, name: '3 ⭐', emoji: '⭐', weight: 25, isRareGift: false }
     ];
 
+    // Вечный кейс: цена 249 ⭐, средний дроп ~211.65 ⭐ (маржа создателя 15%)
     const ETERNITY_CASE_IMAGE = './Eternity-case.png';
     const ETERNITY_CASE_PRICE = 249;
     const ETERNITY_CASE_DROPS = [
-      { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 1.5, isRareGift: true },
-      { type: 'gift', giftId: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500, weight: 4.0, isRareGift: true },
-      { type: 'gift', giftId: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500, weight: 5.5, isRareGift: true },
-      { type: 'gift', giftId: 'mask', name: 'Myth Mask', emoji: '👺', price: 500, weight: 7.0, isRareGift: true },
-      { type: 'gift', giftId: 'gem', name: 'Самоцвет', emoji: '💎', price: 100, weight: 22.0, isRareGift: true },
-      { type: 'gift', giftId: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100, weight: 26.0, isRareGift: true },
-      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 45.0, isRareGift: true },
-      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 55.0, isRareGift: true },
-      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 64.0, isRareGift: true }
+      { type: 'gift', giftId: 'book', name: 'Timeless Book', emoji: '📖', price: 1000, weight: 6, isRareGift: true },
+      { type: 'gift', giftId: 'horse', name: 'Trojan Horse', emoji: '🐴', price: 500, weight: 14, isRareGift: true },
+      { type: 'gift', giftId: 'pin', name: 'Telegram Pin', emoji: '📌', price: 500, weight: 14, isRareGift: true },
+      { type: 'gift', giftId: 'mask', name: 'Myth Mask', emoji: '👺', price: 500, weight: 14, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Самоцвет', emoji: '💎', price: 100, weight: 80, isRareGift: true },
+      { type: 'gift', giftId: 'ring', name: 'Бриллиантовое кольцо', emoji: '💍', price: 100, weight: 80, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 240, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 324, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 324, isRareGift: true }
     ];
 
+    // Красный кейс: цена 50 ⭐, средний дроп ~42.50 ⭐ (маржа создателя 15%)
     const RED_CASE_PRICE = 50;
     const RED_CASE_DROPS = [
-      { type: 'gift', giftId: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250, weight: 1.0, isRareGift: true },
-      { type: 'gift', giftId: 'gem', name: 'Алмаз', emoji: '💎', price: 100, weight: 3.0, isRareGift: true },
-      { type: 'gift', giftId: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 50, weight: 8.0, isRareGift: true },
-      { type: 'gift', giftId: 'rose', name: 'Роза', emoji: '🌹', price: 25, weight: 16.0, isRareGift: true },
-      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 16.0, isRareGift: true },
-      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 24.0, isRareGift: true },
-      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 24.0, isRareGift: true },
-      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '⭐', weight: 108.0, isRareGift: false }
+      { type: 'gift', giftId: 'ufc', name: 'UFC Strike', emoji: '🥊', price: 250, weight: 5, isRareGift: true },
+      { type: 'gift', giftId: 'gem', name: 'Алмаз', emoji: '💎', price: 100, weight: 14, isRareGift: true },
+      { type: 'gift', giftId: 'pumpkin', name: 'Сезонный подарок', emoji: '🎃', price: 35, weight: 40, isRareGift: true },
+      { type: 'gift', giftId: 'rose', name: 'Роза', emoji: '🌹', price: 25, weight: 60, isRareGift: true },
+      { type: 'gift', giftId: 'gift', name: 'Подарок', emoji: '🎁', price: 25, weight: 60, isRareGift: true },
+      { type: 'gift', giftId: 'heart', name: 'Сердце', emoji: '💝', price: 15, weight: 90, isRareGift: true },
+      { type: 'gift', giftId: 'bear', name: 'Мишка', emoji: '🧸', price: 15, weight: 90, isRareGift: true },
+      { type: 'stars', stars: 10, name: '10 ⭐', emoji: '⭐', weight: 147, isRareGift: false }
     ];
 
     const BOT_USERNAME = 'EternityUP_bot';
@@ -3093,7 +3096,6 @@
       }
 
       setRocketCraftMode('betting');
-      setRocketCraftMode('betting');
       if (rocketStageBadge) rocketStageBadge.className = 'rocket-stage-badge';
       rocketMainReadout.className = 'rocket-main-readout';
       rocketCountdownBar.style.display = 'block';
@@ -3842,876 +3844,798 @@
       hydrateAndSyncProfile();
     }
   </script>
-<script>
-(function () {
-  const PLINKO_ROWS = 12;
-  const PLINKO_MULTIPLIERS = [
-    10.00, 4.00, 2.00, 1.20, 0.60, 0.20,
-    0.00,
-    0.20, 0.60, 1.20, 2.00, 4.00, 10.00
-  ];
-  const PLINKO_SLOT_WEIGHTS = [
-    2, 18, 95, 340, 720, 1280,
-    1680,
-    1280, 720, 340, 95, 18, 2
-  ];
 
-  const styleEl = document.createElement('style');
-  styleEl.textContent = `
-    .plinko-banner-card .banner-media {
-      background: radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.26) 0%, rgba(239, 68, 68, 0.14) 46%, rgba(11, 13, 16, 0.96) 84%);
-    }
-    .plinko-banner-card .banner-art-ring {
-      border-color: #a855f7;
-      box-shadow: 0 0 22px rgba(168, 85, 247, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
-    }
-    .plinko-board-card {
-      width: 100%;
-      background: radial-gradient(circle at 50% 10%, #1a2234 0%, #0e121a 100%);
-      border: 1px solid #283246;
-      border-radius: 18px;
-      padding: 10px 8px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
-    }
-    .plinko-canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 368px;
-      height: 292px;
-    }
-    .plinko-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .plinko-buckets-row {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(13, 1fr);
-      gap: 2px;
-      padding: 0 2px;
-    }
-    .plinko-bucket {
-      border-radius: 6px;
-      padding: 5px 1px;
-      font-size: 8.5px;
-      font-weight: 900;
-      text-align: center;
-      line-height: 1.1;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .plinko-bucket.edge-high { background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%); color: #fff; }
-    .plinko-bucket.edge-mid  { background: linear-gradient(180deg, #f97316 0%, #9a3412 100%); color: #fff; }
-    .plinko-bucket.mid-tier  { background: linear-gradient(180deg, #eab308 0%, #854d0e 100%); color: #111317; }
-    .plinko-bucket.low-tier  { background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%); color: #e0f2fe; }
-    .plinko-bucket.center-zero { background: linear-gradient(180deg, #1e2430 0%, #0f131b 100%); color: #94a3b8; }
-    .plinko-bucket.hit-flash {
-      transform: translateY(-3px) scale(1.08);
-      filter: brightness(1.35);
-      box-shadow: 0 0 12px rgba(255, 208, 0, 0.85);
-      z-index: 2;
-    }
-    .plinko-status-msg {
-      min-height: 20px;
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
-      color: #cbd5e1;
-    }
-    .plinko-status-msg.win  { color: #2ecc71; }
-    .plinko-status-msg.lose { color: #f87171; }
-    .plinko-status-msg.warn { color: #f97316; }
-    .quick-bet-row {
-      display: flex;
-      gap: 6px;
-      width: 100%;
-    }
-    .quick-bet-btn {
-      flex: 1;
-      background: #151a24;
-      border: 1px solid #283142;
-      color: #cbd5e1;
-      border-radius: 9px;
-      padding: 7px 4px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .quick-bet-btn:hover:not(:disabled) {
-      border-color: #ffd000;
-      color: #ffd000;
-    }
-    .quick-bet-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-  `;
-  document.head.appendChild(styleEl);
+  <script>
+  (function () {
+    const PLINKO_ROWS = 12;
+    const PLINKO_MULTIPLIERS = [
+      10.00, 4.00, 2.00, 1.20, 0.60, 0.20,
+      0.00,
+      0.20, 0.60, 1.20, 2.00, 4.00, 10.00
+    ];
+    // Веса откалиброваны под средний возврат ~0.85x (маржа создателя 15%)
+    const PLINKO_SLOT_WEIGHTS = [
+      12, 65, 210, 520, 960, 1280,
+      460,
+      1280, 960, 520, 210, 65, 12
+    ];
 
-  const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
-  const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
-  const minBetValue = typeof MIN_BET === 'number' ? MIN_BET : 15;
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      .plinko-banner-card .banner-media {
+        background: radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.26) 0%, rgba(239, 68, 68, 0.14) 46%, rgba(11, 13, 16, 0.96) 84%);
+      }
+      .plinko-banner-card .banner-art-ring {
+        border-color: #a855f7;
+        box-shadow: 0 0 22px rgba(168, 85, 247, 0.45), inset 0 0 12px rgba(255, 208, 0, 0.22);
+      }
+      .plinko-board-card {
+        width: 100%;
+        background: radial-gradient(circle at 50% 10%, #1a2234 0%, #0e121a 100%);
+        border: 1px solid #283246;
+        border-radius: 18px;
+        padding: 10px 8px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+      }
+      .plinko-canvas-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 368px;
+        height: 292px;
+      }
+      .plinko-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .plinko-buckets-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(13, 1fr);
+        gap: 2px;
+        padding: 0 2px;
+      }
+      .plinko-bucket {
+        border-radius: 6px;
+        padding: 5px 1px;
+        font-size: 8.5px;
+        font-weight: 900;
+        text-align: center;
+        line-height: 1.1;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .plinko-bucket.edge-high { background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%); color: #fff; }
+      .plinko-bucket.edge-mid  { background: linear-gradient(180deg, #f97316 0%, #9a3412 100%); color: #fff; }
+      .plinko-bucket.mid-tier  { background: linear-gradient(180deg, #eab308 0%, #854d0e 100%); color: #111317; }
+      .plinko-bucket.low-tier  { background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%); color: #e0f2fe; }
+      .plinko-bucket.center-zero { background: linear-gradient(180deg, #1e2430 0%, #0f131b 100%); color: #94a3b8; }
+      .plinko-bucket.hit-flash {
+        transform: translateY(-3px) scale(1.08);
+        filter: brightness(1.35);
+        box-shadow: 0 0 12px rgba(255, 208, 0, 0.85);
+        z-index: 2;
+      }
+      .plinko-status-msg {
+        min-height: 20px;
+        font-size: 12px;
+        font-weight: 800;
+        text-align: center;
+        color: #cbd5e1;
+      }
+      .plinko-status-msg.win  { color: #2ecc71; }
+      .plinko-status-msg.lose { color: #f87171; }
+      .plinko-status-msg.warn { color: #f97316; }
+    `;
+    document.head.appendChild(styleEl);
 
-  function applyBalance(nextVal) {
-    if (typeof setAndSaveBalance === 'function') {
-      setAndSaveBalance(nextVal);
-    } else if (typeof balance !== 'undefined') {
-      balance = Math.max(0, Math.floor(Number(nextVal) || 0));
-      const balEl = document.getElementById('totalBalance');
-      if (balEl) balEl.textContent = `${balance} ⭐`;
-    }
-  }
+    const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
+    const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
+    const minBetValue = typeof MIN_BET === 'number' ? MIN_BET : 15;
 
-  function currentBalance() {
-    return typeof balance === 'number' ? balance : 0;
-  }
-
-  const bannerCard = document.createElement('div');
-  bannerCard.className = 'upgrader-banner-card plinko-banner-card';
-  bannerCard.id = 'openPlinkoBanner';
-  bannerCard.setAttribute('role', 'button');
-  bannerCard.setAttribute('tabindex', '0');
-  bannerCard.setAttribute('aria-label', 'Открыть игру Plinko');
-  bannerCard.innerHTML = `
-    <div class="banner-media">
-      <div class="banner-default-art">
-        <div class="banner-art-ring">⚪</div>
-        <span class="banner-pill">10.00x • 0.00x</span>
-      </div>
-    </div>
-    <div class="banner-footer">
-      <div style="min-width: 0;">
-        <div class="banner-footer-title">Plinko</div>
-        <div class="banner-footer-desc">Края 10.00x, центр 0.00x</div>
-      </div>
-      <span class="banner-play-chip">→</span>
-    </div>
-  `;
-  if (gamesGrid) gamesGrid.prepend(bannerCard);
-
-  const plinkoScreen = document.createElement('div');
-  plinkoScreen.className = 'screen-view hidden';
-  plinkoScreen.id = 'plinkoScreen';
-  plinkoScreen.innerHTML = `
-    <div class="app-wrapper">
-      <div class="upgrader-hud-bar">
-        <button type="button" class="back-home-btn" id="backFromPlinkoBtn">← К играм</button>
-        <div class="hud-stats-group">
-          <div class="hud-chip">
-            <span class="hud-chip-label">Края</span>
-            <span class="hud-chip-val chance-accent">10.00x</span>
-          </div>
-          <div class="hud-chip">
-            <span class="hud-chip-label">Центр</span>
-            <span class="hud-chip-val">0.00x</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="plinko-board-card">
-        <div class="plinko-canvas-wrap">
-          <canvas class="plinko-canvas" id="plinkoCanvas" width="368" height="292"></canvas>
-        </div>
-        <div class="plinko-buckets-row" id="plinkoBucketsRow"></div>
-      </div>
-
-      <div class="plinko-status-msg" id="plinkoStatusMsg">Края дают 10.00x, центр — 0.00x</div>
-
-      <div class="bet-panel">
-        <span>Ставка (мин. ${minBetValue})</span>
-        <div class="bet-input-group">
-          <input type="number" class="bet-input" id="plinkoBetInput" value="${minBetValue}" min="${minBetValue}" step="1">
-          <span>⭐</span>
-        </div>
-      </div>
-
-      <div class="quick-bet-row">
-        <button type="button" class="quick-bet-btn plinko-quick-btn" data-add="15">+15</button>
-        <button type="button" class="quick-bet-btn plinko-quick-btn" data-add="50">+50</button>
-        <button type="button" class="quick-bet-btn plinko-quick-btn" data-mult="2">x2</button>
-        <button type="button" class="quick-bet-btn plinko-quick-btn" data-max="1">Макс</button>
-      </div>
-
-      <button type="button" class="spin-btn" id="plinkoDropBtn">Сбросить шарик</button>
-    </div>
-  `;
-  (gamesScreen.parentElement || document.body).appendChild(plinkoScreen);
-
-  const backFromPlinkoBtn = document.getElementById('backFromPlinkoBtn');
-  const plinkoCanvas = document.getElementById('plinkoCanvas');
-  const plinkoCtx = plinkoCanvas.getContext('2d');
-  const plinkoBucketsRow = document.getElementById('plinkoBucketsRow');
-  const plinkoStatusMsg = document.getElementById('plinkoStatusMsg');
-  const plinkoBetInput = document.getElementById('plinkoBetInput');
-  const plinkoDropBtn = document.getElementById('plinkoDropBtn');
-  const plinkoQuickBtns = document.querySelectorAll('.plinko-quick-btn');
-
-  let plinkoBalls = [];
-  let plinkoAnimFrameId = null;
-
-  function isPlinkoBusy() {
-    return plinkoBalls.length > 0;
-  }
-
-  function getPlinkoBucketClass(mult) {
-    if (mult >= 10) return 'edge-high';
-    if (mult >= 4) return 'edge-mid';
-    if (mult >= 1.2) return 'mid-tier';
-    if (mult > 0) return 'low-tier';
-    return 'center-zero';
-  }
-
-  function renderPlinkoBuckets() {
-    plinkoBucketsRow.innerHTML = '';
-    PLINKO_MULTIPLIERS.forEach((mult, idx) => {
-      const el = document.createElement('div');
-      el.className = `plinko-bucket ${getPlinkoBucketClass(mult)}`;
-      el.dataset.slot = String(idx);
-      el.textContent = `${mult.toFixed(1)}x`;
-      plinkoBucketsRow.appendChild(el);
-    });
-  }
-
-  function flashPlinkoBucket(slotIndex) {
-    const bucketEl = plinkoBucketsRow.querySelector(`[data-slot="${slotIndex}"]`);
-    if (!bucketEl) return;
-    bucketEl.classList.remove('hit-flash');
-    void bucketEl.offsetWidth;
-    bucketEl.classList.add('hit-flash');
-    setTimeout(() => bucketEl.classList.remove('hit-flash'), 340);
-  }
-
-  function setPlinkoMsg(text, type = '') {
-    plinkoStatusMsg.textContent = text;
-    plinkoStatusMsg.className = `plinko-status-msg ${type}`;
-  }
-
-  function pickHousePlinkoSlot() {
-    const totalWeight = PLINKO_SLOT_WEIGHTS.reduce((a, b) => a + b, 0);
-    let roll = Math.random() * totalWeight;
-    for (let i = 0; i < PLINKO_SLOT_WEIGHTS.length; i++) {
-      roll -= PLINKO_SLOT_WEIGHTS[i];
-      if (roll <= 0) return i;
-    }
-    return Math.floor(PLINKO_MULTIPLIERS.length / 2);
-  }
-
-  function getPlinkoPegs() {
-    const w = plinkoCanvas.width;
-    const h = plinkoCanvas.height;
-    const topY = 26;
-    const bottomY = h - 22;
-    const rowGap = (bottomY - topY) / (PLINKO_ROWS - 1);
-    const colGap = (w - 44) / PLINKO_MULTIPLIERS.length;
-    const pegs = [];
-
-    for (let r = 0; r < PLINKO_ROWS; r++) {
-      const countInRow = r + 3;
-      const rowWidth = (countInRow - 1) * colGap;
-      const startX = (w - rowWidth) / 2;
-      const y = topY + r * rowGap;
-      for (let c = 0; c < countInRow; c++) {
-        pegs.push({ x: startX + c * colGap, y, r: 3.6 });
+    function applyBalance(nextVal) {
+      if (typeof setAndSaveBalance === 'function') {
+        setAndSaveBalance(nextVal);
+      } else if (typeof balance !== 'undefined') {
+        balance = Math.max(0, Math.floor(Number(nextVal) || 0));
+        const balEl = document.getElementById('totalBalance');
+        if (balEl) balEl.textContent = `${balance} ⭐`;
       }
     }
-    return { pegs, topY, bottomY, rowGap, colGap };
-  }
 
-  function buildPlinkoWaypoints(targetSlot) {
-    const { topY, bottomY, rowGap, colGap } = getPlinkoPegs();
-    const w = plinkoCanvas.width;
-    const slotCenterX = (w - (PLINKO_MULTIPLIERS.length - 1) * colGap) / 2 + targetSlot * colGap;
-
-    const centerSlot = Math.floor(PLINKO_MULTIPLIERS.length / 2);
-    const deltaFromCenter = targetSlot - centerSlot;
-    const rightsCount = Math.min(PLINKO_ROWS, Math.max(0, Math.floor(PLINKO_ROWS / 2) + deltaFromCenter));
-    const decisions = [];
-    for (let i = 0; i < PLINKO_ROWS; i++) decisions.push(i < rightsCount ? 1 : 0);
-
-    for (let i = decisions.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [decisions[i], decisions[j]] = [decisions[j], decisions[i]];
+    function currentBalance() {
+      return typeof balance === 'number' ? balance : 0;
     }
 
-    const points = [{ x: w / 2, y: 10 }];
-    let x = w / 2;
-    for (let r = 0; r < PLINKO_ROWS; r++) {
-      x += (colGap * 0.5) * (decisions[r] === 1 ? 1 : -1);
-      points.push({ x, y: topY + r * rowGap - 7 });
+    const bannerCard = document.createElement('div');
+    bannerCard.className = 'upgrader-banner-card plinko-banner-card';
+    bannerCard.id = 'openPlinkoBanner';
+    bannerCard.setAttribute('role', 'button');
+    bannerCard.setAttribute('tabindex', '0');
+    bannerCard.setAttribute('aria-label', 'Открыть игру Plinko');
+    bannerCard.innerHTML = `
+      <div class="banner-media">
+        <div class="banner-default-art">
+          <div class="banner-art-ring">⚪</div>
+          <span class="banner-pill">10.00x • 0.00x</span>
+        </div>
+      </div>
+      <div class="banner-footer">
+        <div style="min-width: 0;">
+          <div class="banner-footer-title">Plinko</div>
+          <div class="banner-footer-desc">Края 10.00x, центр 0.00x</div>
+        </div>
+        <span class="banner-play-chip">→</span>
+      </div>
+    `;
+    if (gamesGrid) gamesGrid.prepend(bannerCard);
+
+    const plinkoScreen = document.createElement('div');
+    plinkoScreen.className = 'screen-view hidden';
+    plinkoScreen.id = 'plinkoScreen';
+    plinkoScreen.innerHTML = `
+      <div class="app-wrapper">
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backFromPlinkoBtn">← К играм</button>
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Края</span>
+              <span class="hud-chip-val chance-accent">10.00x</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Центр</span>
+              <span class="hud-chip-val">0.00x</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plinko-board-card">
+          <div class="plinko-canvas-wrap">
+            <canvas class="plinko-canvas" id="plinkoCanvas" width="368" height="292"></canvas>
+          </div>
+          <div class="plinko-buckets-row" id="plinkoBucketsRow"></div>
+        </div>
+
+        <div class="plinko-status-msg" id="plinkoStatusMsg">Края дают 10.00x, центр — 0.00x</div>
+
+        <div class="bet-panel">
+          <span>Ставка (мин. ${minBetValue})</span>
+          <div class="bet-input-group">
+            <input type="number" class="bet-input" id="plinkoBetInput" value="${minBetValue}" min="${minBetValue}" step="1">
+            <span>⭐</span>
+          </div>
+        </div>
+
+        <div class="quick-bet-row">
+          <button type="button" class="quick-bet-btn plinko-quick-btn" data-add="15">+15</button>
+          <button type="button" class="quick-bet-btn plinko-quick-btn" data-add="50">+50</button>
+          <button type="button" class="quick-bet-btn plinko-quick-btn" data-mult="2">x2</button>
+          <button type="button" class="quick-bet-btn plinko-quick-btn" data-max="1">Макс</button>
+        </div>
+
+        <button type="button" class="spin-btn" id="plinkoDropBtn">Сбросить шарик</button>
+      </div>
+    `;
+    (gamesScreen.parentElement || document.body).appendChild(plinkoScreen);
+
+    const backFromPlinkoBtn = document.getElementById('backFromPlinkoBtn');
+    const plinkoCanvas = document.getElementById('plinkoCanvas');
+    const plinkoCtx = plinkoCanvas.getContext('2d');
+    const plinkoBucketsRow = document.getElementById('plinkoBucketsRow');
+    const plinkoStatusMsg = document.getElementById('plinkoStatusMsg');
+    const plinkoBetInput = document.getElementById('plinkoBetInput');
+    const plinkoDropBtn = document.getElementById('plinkoDropBtn');
+    const plinkoQuickBtns = document.querySelectorAll('.plinko-quick-btn');
+
+    let plinkoBalls = [];
+    let plinkoAnimFrameId = null;
+
+    function isPlinkoBusy() {
+      return plinkoBalls.length > 0;
     }
-    points.push({ x: slotCenterX, y: bottomY + 12 });
-    return points;
-  }
 
-  function drawPlinkoBoard() {
-    const w = plinkoCanvas.width;
-    const h = plinkoCanvas.height;
-    plinkoCtx.clearRect(0, 0, w, h);
-
-    const { pegs, bottomY } = getPlinkoPegs();
-    const topPeg = pegs[0];
-    const leftBottomPeg = pegs[pegs.length - (PLINKO_ROWS + 3)];
-    const rightBottomPeg = pegs[pegs.length - 1];
-
-    if (topPeg && leftBottomPeg && rightBottomPeg) {
-      plinkoCtx.save();
-      plinkoCtx.beginPath();
-      plinkoCtx.moveTo(topPeg.x, topPeg.y - 12);
-      plinkoCtx.lineTo(leftBottomPeg.x - 10, bottomY + 6);
-      plinkoCtx.lineTo(rightBottomPeg.x + 10, bottomY + 6);
-      plinkoCtx.closePath();
-      plinkoCtx.strokeStyle = 'rgba(255, 208, 0, 0.14)';
-      plinkoCtx.lineWidth = 1.5;
-      plinkoCtx.stroke();
-      plinkoCtx.restore();
+    function getPlinkoBucketClass(mult) {
+      if (mult >= 10) return 'edge-high';
+      if (mult >= 4) return 'edge-mid';
+      if (mult >= 1.2) return 'mid-tier';
+      if (mult > 0) return 'low-tier';
+      return 'center-zero';
     }
 
-    pegs.forEach((p) => {
-      plinkoCtx.beginPath();
-      plinkoCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      plinkoCtx.fillStyle = '#cbd5e1';
-      plinkoCtx.fill();
-    });
+    function renderPlinkoBuckets() {
+      plinkoBucketsRow.innerHTML = '';
+      PLINKO_MULTIPLIERS.forEach((mult, idx) => {
+        const el = document.createElement('div');
+        el.className = `plinko-bucket ${getPlinkoBucketClass(mult)}`;
+        el.dataset.slot = String(idx);
+        el.textContent = `${mult.toFixed(1)}x`;
+        plinkoBucketsRow.appendChild(el);
+      });
+    }
 
-    plinkoBalls.forEach((ball) => {
-      const seg = ball.waypoints[ball.segIndex];
-      const nextSeg = ball.waypoints[ball.segIndex + 1];
-      if (!seg || !nextSeg) return;
+    function flashPlinkoBucket(slotIndex) {
+      const bucketEl = plinkoBucketsRow.querySelector(`[data-slot="${slotIndex}"]`);
+      if (!bucketEl) return;
+      bucketEl.classList.remove('hit-flash');
+      void bucketEl.offsetWidth;
+      bucketEl.classList.add('hit-flash');
+      setTimeout(() => bucketEl.classList.remove('hit-flash'), 340);
+    }
 
-      const t = Math.min(1, ball.segProgress);
-      const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      const bx = seg.x + (nextSeg.x - seg.x) * easeT;
-      const by = seg.y + (nextSeg.y - seg.y) * easeT - Math.sin(t * Math.PI) * 5.5;
+    function setPlinkoMsg(text, type = '') {
+      plinkoStatusMsg.textContent = text;
+      plinkoStatusMsg.className = `plinko-status-msg ${type}`;
+    }
 
-      plinkoCtx.save();
-      plinkoCtx.beginPath();
-      plinkoCtx.arc(bx, by, 6.2, 0, Math.PI * 2);
-      plinkoCtx.fillStyle = '#ffd000';
-      plinkoCtx.shadowColor = 'rgba(255, 208, 0, 0.75)';
-      plinkoCtx.shadowBlur = 10;
-      plinkoCtx.fill();
-      plinkoCtx.restore();
-    });
-  }
+    function pickHousePlinkoSlot() {
+      const totalWeight = PLINKO_SLOT_WEIGHTS.reduce((a, b) => a + b, 0);
+      let roll = Math.random() * totalWeight;
+      for (let i = 0; i < PLINKO_SLOT_WEIGHTS.length; i++) {
+        roll -= PLINKO_SLOT_WEIGHTS[i];
+        if (roll <= 0) return i;
+      }
+      return Math.floor(PLINKO_MULTIPLIERS.length / 2);
+    }
 
-  function stepPlinkoAnimation() {
-    for (let i = plinkoBalls.length - 1; i >= 0; i--) {
-      const ball = plinkoBalls[i];
-      ball.segProgress += 0.145;
-      if (ball.segProgress >= 1) {
-        ball.segProgress = 0;
-        ball.segIndex += 1;
-        if (ball.segIndex >= ball.waypoints.length - 1) {
-          const finished = plinkoBalls.splice(i, 1)[0];
-          const mult = PLINKO_MULTIPLIERS[finished.targetSlot];
-          const payout = Math.round(finished.bet * mult);
-          flashPlinkoBucket(finished.targetSlot);
+    function getPlinkoPegs() {
+      const w = plinkoCanvas.width;
+      const h = plinkoCanvas.height;
+      const topY = 26;
+      const bottomY = h - 22;
+      const rowGap = (bottomY - topY) / (PLINKO_ROWS - 1);
+      const colGap = (w - 44) / PLINKO_MULTIPLIERS.length;
+      const pegs = [];
 
-          if (payout > 0) {
-            applyBalance(currentBalance() + payout);
-            setPlinkoMsg(`Слот ${mult.toFixed(2)}x! Выигрыш ${payout} ⭐`, 'win');
-          } else {
-            setPlinkoMsg(`Центр 0.00x — ставка ${finished.bet} ⭐ не вернулась`, 'lose');
+      for (let r = 0; r < PLINKO_ROWS; r++) {
+        const countInRow = r + 3;
+        const rowWidth = (countInRow - 1) * colGap;
+        const startX = (w - rowWidth) / 2;
+        const y = topY + r * rowGap;
+        for (let c = 0; c < countInRow; c++) {
+          pegs.push({ x: startX + c * colGap, y, r: 3.6 });
+        }
+      }
+      return { pegs, topY, bottomY, rowGap, colGap };
+    }
+
+    function buildPlinkoWaypoints(targetSlot) {
+      const { topY, bottomY, rowGap, colGap } = getPlinkoPegs();
+      const w = plinkoCanvas.width;
+      const slotCenterX = (w - (PLINKO_MULTIPLIERS.length - 1) * colGap) / 2 + targetSlot * colGap;
+
+      const centerSlot = Math.floor(PLINKO_MULTIPLIERS.length / 2);
+      const deltaFromCenter = targetSlot - centerSlot;
+      const rightsCount = Math.min(PLINKO_ROWS, Math.max(0, Math.floor(PLINKO_ROWS / 2) + deltaFromCenter));
+      const decisions = [];
+      for (let i = 0; i < PLINKO_ROWS; i++) decisions.push(i < rightsCount ? 1 : 0);
+
+      for (let i = decisions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [decisions[i], decisions[j]] = [decisions[j], decisions[i]];
+      }
+
+      const points = [{ x: w / 2, y: 10 }];
+      let x = w / 2;
+      for (let r = 0; r < PLINKO_ROWS; r++) {
+        x += (colGap * 0.5) * (decisions[r] === 1 ? 1 : -1);
+        points.push({ x, y: topY + r * rowGap - 7 });
+      }
+      points.push({ x: slotCenterX, y: bottomY + 12 });
+      return points;
+    }
+
+    function drawPlinkoBoard() {
+      const w = plinkoCanvas.width;
+      const h = plinkoCanvas.height;
+      plinkoCtx.clearRect(0, 0, w, h);
+
+      const { pegs, bottomY } = getPlinkoPegs();
+      const topPeg = pegs[0];
+      const leftBottomPeg = pegs[pegs.length - (PLINKO_ROWS + 3)];
+      const rightBottomPeg = pegs[pegs.length - 1];
+
+      if (topPeg && leftBottomPeg && rightBottomPeg) {
+        plinkoCtx.save();
+        plinkoCtx.beginPath();
+        plinkoCtx.moveTo(topPeg.x, topPeg.y - 12);
+        plinkoCtx.lineTo(leftBottomPeg.x - 10, bottomY + 6);
+        plinkoCtx.lineTo(rightBottomPeg.x + 10, bottomY + 6);
+        plinkoCtx.closePath();
+        plinkoCtx.strokeStyle = 'rgba(255, 208, 0, 0.14)';
+        plinkoCtx.lineWidth = 1.5;
+        plinkoCtx.stroke();
+        plinkoCtx.restore();
+      }
+
+      pegs.forEach((p) => {
+        plinkoCtx.beginPath();
+        plinkoCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        plinkoCtx.fillStyle = '#cbd5e1';
+        plinkoCtx.fill();
+      });
+
+      plinkoBalls.forEach((ball) => {
+        const seg = ball.waypoints[ball.segIndex];
+        const nextSeg = ball.waypoints[ball.segIndex + 1];
+        if (!seg || !nextSeg) return;
+
+        const t = Math.min(1, ball.segProgress);
+        const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const bx = seg.x + (nextSeg.x - seg.x) * easeT;
+        const by = seg.y + (nextSeg.y - seg.y) * easeT - Math.sin(t * Math.PI) * 5.5;
+
+        plinkoCtx.save();
+        plinkoCtx.beginPath();
+        plinkoCtx.arc(bx, by, 6.2, 0, Math.PI * 2);
+        plinkoCtx.fillStyle = '#ffd000';
+        plinkoCtx.shadowColor = 'rgba(255, 208, 0, 0.75)';
+        plinkoCtx.shadowBlur = 10;
+        plinkoCtx.fill();
+        plinkoCtx.restore();
+      });
+    }
+
+    function stepPlinkoAnimation() {
+      for (let i = plinkoBalls.length - 1; i >= 0; i--) {
+        const ball = plinkoBalls[i];
+        ball.segProgress += 0.145;
+        if (ball.segProgress >= 1) {
+          ball.segProgress = 0;
+          ball.segIndex += 1;
+          if (ball.segIndex >= ball.waypoints.length - 1) {
+            const finished = plinkoBalls.splice(i, 1)[0];
+            const mult = PLINKO_MULTIPLIERS[finished.targetSlot];
+            const payout = Math.round(finished.bet * mult);
+            flashPlinkoBucket(finished.targetSlot);
+
+            if (payout > 0) {
+              applyBalance(currentBalance() + payout);
+              setPlinkoMsg(`Слот ${mult.toFixed(2)}x! Выигрыш ${payout} ⭐`, 'win');
+            } else {
+              setPlinkoMsg(`Центр 0.00x — ставка ${finished.bet} ⭐ не вернулась`, 'lose');
+            }
           }
         }
       }
+
+      drawPlinkoBoard();
+      if (plinkoBalls.length > 0) {
+        plinkoAnimFrameId = requestAnimationFrame(stepPlinkoAnimation);
+      } else {
+        plinkoAnimFrameId = null;
+        updatePlinkoControls();
+      }
     }
 
-    drawPlinkoBoard();
-    if (plinkoBalls.length > 0) {
-      plinkoAnimFrameId = requestAnimationFrame(stepPlinkoAnimation);
-    } else {
-      plinkoAnimFrameId = null;
+    function updatePlinkoControls() {
+      const busy = isPlinkoBusy();
+      plinkoDropBtn.disabled = busy;
+      plinkoBetInput.disabled = busy;
+      backFromPlinkoBtn.disabled = busy;
+      plinkoQuickBtns.forEach((b) => (b.disabled = busy));
+    }
+
+    function getPlinkoBetVal() {
+      const val = Math.floor(Number(plinkoBetInput.value));
+      return Number.isFinite(val) ? val : minBetValue;
+    }
+
+    plinkoBetInput.addEventListener('change', () => {
+      if (getPlinkoBetVal() < minBetValue) plinkoBetInput.value = minBetValue;
+    });
+
+    plinkoQuickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (plinkoBetInput.disabled) return;
+        let cur = Math.max(minBetValue, getPlinkoBetVal());
+        if (btn.dataset.add) cur += Number(btn.dataset.add);
+        else if (btn.dataset.mult) cur *= Number(btn.dataset.mult);
+        else if (btn.dataset.max) cur = Math.max(minBetValue, currentBalance());
+        plinkoBetInput.value = Math.max(minBetValue, Math.floor(cur));
+      });
+    });
+
+    plinkoDropBtn.addEventListener('click', () => {
+      if (isPlinkoBusy()) return;
+      const bet = getPlinkoBetVal();
+      if (bet < minBetValue) {
+        plinkoBetInput.value = minBetValue;
+        setPlinkoMsg(`Минимальная ставка — ${minBetValue} ⭐`, 'warn');
+        return;
+      }
+      if (bet > currentBalance()) {
+        setPlinkoMsg('Недостаточно звёзд на балансе', 'warn');
+        return;
+      }
+
+      applyBalance(currentBalance() - bet);
+      const targetSlot = pickHousePlinkoSlot();
+      plinkoBalls.push({
+        bet,
+        targetSlot,
+        waypoints: buildPlinkoWaypoints(targetSlot),
+        segIndex: 0,
+        segProgress: 0
+      });
+      setPlinkoMsg(`Шарик летит (ставка ${bet} ⭐)...`, '');
+      updatePlinkoControls();
+
+      if (!plinkoAnimFrameId) {
+        plinkoAnimFrameId = requestAnimationFrame(stepPlinkoAnimation);
+      }
+    });
+
+    function openPlinkoGame() {
+      if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
+      document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
+      plinkoScreen.classList.remove('hidden');
+      renderPlinkoBuckets();
+      drawPlinkoBoard();
       updatePlinkoControls();
     }
-  }
 
-  function updatePlinkoControls() {
-    const busy = isPlinkoBusy();
-    plinkoDropBtn.disabled = busy;
-    plinkoBetInput.disabled = busy;
-    backFromPlinkoBtn.disabled = busy;
-    plinkoQuickBtns.forEach((b) => (b.disabled = busy));
-  }
-
-  function getPlinkoBetVal() {
-    const val = Math.floor(Number(plinkoBetInput.value));
-    return Number.isFinite(val) ? val : minBetValue;
-  }
-
-  plinkoBetInput.addEventListener('change', () => {
-    if (getPlinkoBetVal() < minBetValue) plinkoBetInput.value = minBetValue;
-  });
-
-  plinkoQuickBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (plinkoBetInput.disabled) return;
-      let cur = Math.max(minBetValue, getPlinkoBetVal());
-      if (btn.dataset.add) cur += Number(btn.dataset.add);
-      else if (btn.dataset.mult) cur *= Number(btn.dataset.mult);
-      else if (btn.dataset.max) cur = Math.max(minBetValue, currentBalance());
-      plinkoBetInput.value = Math.max(minBetValue, Math.floor(cur));
-    });
-  });
-
-  plinkoDropBtn.addEventListener('click', () => {
-    if (isPlinkoBusy()) return;
-    const bet = getPlinkoBetVal();
-    if (bet < minBetValue) {
-      plinkoBetInput.value = minBetValue;
-      setPlinkoMsg(`Минимальная ставка — ${minBetValue} ⭐`, 'warn');
-      return;
-    }
-    if (bet > currentBalance()) {
-      setPlinkoMsg('Недостаточно звёзд на балансе', 'warn');
-      return;
-    }
-
-    applyBalance(currentBalance() - bet);
-    const targetSlot = pickHousePlinkoSlot();
-    plinkoBalls.push({
-      bet,
-      targetSlot,
-      waypoints: buildPlinkoWaypoints(targetSlot),
-      segIndex: 0,
-      segProgress: 0
-    });
-    setPlinkoMsg(`Шарик летит (ставка ${bet} ⭐)...`, '');
-    updatePlinkoControls();
-
-    if (!plinkoAnimFrameId) {
-      plinkoAnimFrameId = requestAnimationFrame(stepPlinkoAnimation);
-    }
-  });
-
-  function openPlinkoGame() {
-    if (typeof profile !== 'undefined' && profile && !profile.isBound) return;
-    document.querySelectorAll('.screen-view').forEach((s) => s.classList.add('hidden'));
-    plinkoScreen.classList.remove('hidden');
-    renderPlinkoBuckets();
-    drawPlinkoBoard();
-    updatePlinkoControls();
-  }
-
-  bannerCard.addEventListener('click', openPlinkoGame);
-  bannerCard.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openPlinkoGame();
-    }
-  });
-
-  backFromPlinkoBtn.addEventListener('click', () => {
-    if (isPlinkoBusy()) return;
-    if (plinkoAnimFrameId) {
-      cancelAnimationFrame(plinkoAnimFrameId);
-      plinkoAnimFrameId = null;
-    }
-    plinkoScreen.classList.add('hidden');
-    if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
-  });
-})();
-</script>
-
-
-<script>
-(function () {
-  // Удаляем игру с машинами, если она есть
-  const crossyBanner = document.getElementById('openCrossyBanner');
-  if (crossyBanner) crossyBanner.remove();
-  const crossyScreen = document.getElementById('crossyScreen');
-  if (crossyScreen) crossyScreen.remove();
-  document.querySelectorAll('.rocket-launch-pad-group, .rocket-pad-gantry, .rocket-pad-floor').forEach((el) => el.remove());
-
-  const styleEl = document.createElement('style');
-  styleEl.textContent = `
-    
-    .rocket-stage-badge {
-      display: none !important;
-    }
-    .rocket-stars-layer {
-      position: absolute;
-      inset: -460px 0 0 0;
-      pointer-events: none;
-    }
-    .rocket-star {
-      position: absolute;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
-      animation: starTwinkle 2.2s infinite alternate ease-in-out;
-    }
-    .rocket-star.sm {
-      width: 2px;
-      height: 2px;
-      opacity: 0.72;
-    }
-    .rocket-star.md {
-      width: 3px;
-      height: 3px;
-      opacity: 0.9;
-      animation-duration: 1.7s;
-    }
-    .rocket-star.lg {
-      width: 4px;
-      height: 4px;
-      background: #fef08a;
-      box-shadow: 0 0 10px rgba(254, 240, 138, 0.95);
-      opacity: 1;
-      animation-duration: 1.3s;
-    }
-    @keyframes starTwinkle {
-      0% { opacity: 0.45; transform: scale(0.85); }
-      100% { opacity: 1; transform: scale(1.15); }
-    }
-
-    .rocket-arena-card,
-    .rocket-arena-card.tier-green,
-    .rocket-arena-card.tier-purple,
-    .rocket-arena-card.tier-yellow,
-    .rocket-arena-card.tier-red {
-      transition: background 1s ease, box-shadow 1s ease !important;
-    }
-    .rocket-craft.semi-real-rocket {
-      width: 54px;
-      height: 82px;
-      font-size: 0 !important;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-    }
-    .semi-rocket-body-wrap {
-      position: relative;
-      width: 54px;
-      height: 82px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .semi-rocket-svg {
-      position: relative;
-      z-index: 2;
-      width: 50px;
-      height: 66px;
-      overflow: visible;
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
-    }
-    .semi-rocket-flame-group {
-      position: absolute;
-      left: 50%;
-      top: 55px;
-      transform: translateX(-50%);
-      width: 24px;
-      height: 36px;
-      z-index: 1;
-      pointer-events: none;
-      transform-origin: 50% 0%;
-      animation: rocketFlameFlicker 0.11s infinite alternate ease-in-out;
-    }
-    .rocket-craft.is-flying .semi-rocket-flame-group {
-      animation: rocketFlameThrust 0.08s infinite alternate ease-in-out;
-    }
-    .semi-flame-outer {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      transform: translateX(-50%);
-      width: 18px;
-      height: 32px;
-      border-radius: 50% 50% 50% 50% / 22% 22% 78% 78%;
-      background: radial-gradient(ellipse at 50% 18%, #fff7ed 0%, #facc15 32%, #f97316 68%, rgba(239, 68, 68, 0) 100%);
-      filter: blur(0.6px);
-      animation: flameSwayOuter 0.14s infinite alternate ease-in-out;
-    }
-    .semi-flame-core {
-      position: absolute;
-      left: 50%;
-      top: 1px;
-      transform: translateX(-50%);
-      width: 9px;
-      height: 19px;
-      border-radius: 50% 50% 50% 50% / 25% 25% 75% 75%;
-      background: radial-gradient(ellipse at 50% 20%, #ffffff 0%, #fef08a 60%, rgba(251, 146, 60, 0) 100%);
-      animation: flameSwayCore 0.09s infinite alternate ease-in-out;
-    }
-    .rocket-craft.is-crashed .semi-rocket-flame-group {
-      display: none;
-    }
-    @keyframes rocketFlameFlicker {
-      0%   { transform: translateX(-50%) scaleY(0.62) scaleX(0.82); opacity: 0.78; }
-      100% { transform: translateX(-50%) scaleY(0.82) scaleX(0.95); opacity: 0.95; }
-    }
-    @keyframes rocketFlameThrust {
-      0%   { transform: translateX(-50%) scaleY(1.05) scaleX(0.94); opacity: 0.96; }
-      50%  { transform: translateX(-51%) scaleY(1.28) scaleX(1.06); opacity: 1; }
-      100% { transform: translateX(-49%) scaleY(1.14) scaleX(0.98); opacity: 0.98; }
-    }
-    @keyframes flameSwayOuter {
-      0%   { transform: translateX(-50%) skewX(-4deg); }
-      100% { transform: translateX(-50%) skewX(4deg); }
-    }
-    @keyframes flameSwayCore {
-      0%   { transform: translateX(-50%) scaleY(0.9) skewX(3deg); }
-      100% { transform: translateX(-50%) scaleY(1.12) skewX(-3deg); }
-    }
-
-    .eternity-stats-banner .banner-media {
-      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.25) 0%, rgba(255, 208, 0, 0.14) 50%, rgba(11, 13, 16, 0.96) 86%);
-    }
-    .eternity-stats-banner .banner-art-ring {
-      border-color: #38bdf8;
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.42), inset 0 0 12px rgba(255, 208, 0, 0.2);
-    }
-    .eternity-stats-panel {
-      width: 100%;
-      background: linear-gradient(160deg, #161c28 0%, #10141d 100%);
-      border: 1px solid #283246;
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
-    }
-    .eternity-stats-header { text-align: center; }
-    .eternity-stats-heading { font-size: 18px; font-weight: 900; color: #ffffff; }
-    .eternity-stats-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
-    .eternity-mode-bar {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .eternity-mode-btn {
-      background: #0d1118;
-      border: 1px solid #252f42;
-      color: #cbd5e1;
-      border-radius: 10px;
-      padding: 8px 4px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .eternity-mode-btn.active {
-      background: rgba(255, 208, 0, 0.18);
-      border-color: #ffd000;
-      color: #ffd000;
-    }
-    .eternity-stats-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      width: 100%;
-    }
-    .eternity-stat-box {
-      background: #0d1118;
-      border: 1px solid #232c3d;
-      border-radius: 14px;
-      padding: 14px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-align: center;
-    }
-    .eternity-stat-emoji { font-size: 24px; line-height: 1; }
-    .eternity-stat-value { font-size: 22px; font-weight: 900; color: #ffd000; line-height: 1.1; }
-    .eternity-stat-title { font-size: 12px; font-weight: 700; color: #e2e8f0; line-height: 1.25; }
-    .eternity-refresh-btn {
-      width: 100%;
-      background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
-      color: #111317;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 900;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-  `;
-  document.head.appendChild(styleEl);
-
-  const ALLOWED_MODES = [1, 2, 3, 4];
-  const statsState = {
-    caseMode: 1,
-    casesOpened: 0,
-    upgradesPlayed: 0
-  };
-
-  const gamesGrid = document.querySelector('#gamesTabScreen .square-cards-grid') || document.querySelector('.square-cards-grid');
-  const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
-
-
-
-  const statsGameScreen = document.createElement('div');
-  statsGameScreen.className = 'screen-view hidden';
-  statsGameScreen.id = 'eternityStatsScreen';
-  statsGameScreen.innerHTML = `
-    <div class="app-wrapper">
-      <div class="upgrader-hud-bar">
-        <button type="button" class="back-home-btn" id="backFromEternityStatsBtn">← К играм</button>
-        <div class="hud-stats-group">
-          <div class="hud-chip">
-            <span class="hud-chip-label">Учёт</span>
-            <span class="hud-chip-val chance-accent">Все игроки</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="eternity-stats-panel">
-        <div class="eternity-stats-header">
-          <div class="eternity-stats-heading">Статистика EternityUP</div>
-          <div class="eternity-stats-sub">Общее количество всех открытых кейсов и апгрейдов</div>
-        </div>
-
-        <div class="eternity-stats-cards">
-          <div class="eternity-stat-box">
-            <span class="eternity-stat-emoji">📦</span>
-            <span class="eternity-stat-value" id="eternityCasesCount">0</span>
-            <span class="eternity-stat-title">Открыто кейсов всех игроков</span>
-          </div>
-          <div class="eternity-stat-box">
-            <span class="eternity-stat-emoji">⚡</span>
-            <span class="eternity-stat-value" id="eternityUpgradesCount">0</span>
-            <span class="eternity-stat-title">Сыграно апгрейдов всех игроков</span>
-          </div>
-        </div>
-
-        <button type="button" class="eternity-refresh-btn" id="refreshEternityStatsBtn">Обновить данные</button>
-      </div>
-    </div>
-  `;
-  (gamesScreen.parentElement || document.body).appendChild(statsGameScreen);
-
-  const casesCountEl = document.getElementById('eternityCasesCount');
-  const upgradesCountEl = document.getElementById('eternityUpgradesCount');
-  const activeModeChipEl = document.getElementById('eternityActiveModeChip');
-  const modeButtons = document.querySelectorAll('#eternityModeBar .eternity-mode-btn');
-  const backBtn = document.getElementById('backFromEternityStatsBtn');
-  const refreshBtn = document.getElementById('refreshEternityStatsBtn');
-
-  function renderStatsUI() {
-    if (casesCountEl) casesCountEl.textContent = Number(statsState.casesOpened || 0).toLocaleString('ru-RU');
-    if (upgradesCountEl) upgradesCountEl.textContent = Number(statsState.upgradesPlayed || 0).toLocaleString('ru-RU');
-    if (activeModeChipEl) activeModeChipEl.textContent = `${statsState.caseMode}x`;
-    modeButtons.forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.mode) === statsState.caseMode);
-    });
-  }
-
-  function getGlobalStatsUrl() {
-    const base = typeof CLOUD_DB_URL === 'string' ? CLOUD_DB_URL.trim().replace(/\/+$/, '') : '';
-    return base ? `${base}/stats/global.json` : '';
-  }
-
-  async function pullGlobalStats() {
-    const url = getGlobalStatsUrl();
-    if (!url) return;
-    try {
-      const resp = await fetch(url);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      if (data && typeof data === 'object') {
-        if (typeof data.casesOpened === 'number') statsState.casesOpened = Math.max(0, Math.floor(data.casesOpened));
-        if (typeof data.upgradesPlayed === 'number') statsState.upgradesPlayed = Math.max(0, Math.floor(data.upgradesPlayed));
-        renderStatsUI();
-      }
-    } catch (_) {}
-  }
-
-  async function addGlobalStat(field, delta) {
-    const safeDelta = Math.max(1, Math.floor(Number(delta) || 1));
-    statsState[field] = Math.max(0, (Number(statsState[field]) || 0) + safeDelta);
-    renderStatsUI();
-
-    const url = getGlobalStatsUrl();
-    if (!url) return;
-    try {
-      const resp = await fetch(url);
-      const current = resp.ok ? ((await resp.json()) || {}) : {};
-      const nextVal = Math.max(0, (Number(current[field]) || 0) + safeDelta);
-      await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [field]: nextVal, updatedAt: Date.now() })
-      });
-      statsState[field] = nextVal;
-      renderStatsUI();
-    } catch (_) {}
-  }
-
-  modeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextMode = Number(btn.dataset.mode);
-      if (!ALLOWED_MODES.includes(nextMode)) return;
-      statsState.caseMode = nextMode;
-      document.querySelectorAll('#caseCountBtns .count-btn').forEach((cBtn) => {
-        if (Number(cBtn.dataset.count) === nextMode) cBtn.click();
-      });
-      renderStatsUI();
-    });
-  });
-
-  document.querySelectorAll('#caseCountBtns .count-btn').forEach((cBtn) => {
-    cBtn.addEventListener('click', () => {
-      const nextMode = Number(cBtn.dataset.count);
-      if (ALLOWED_MODES.includes(nextMode)) {
-        statsState.caseMode = nextMode;
-        renderStatsUI();
+    bannerCard.addEventListener('click', openPlinkoGame);
+    bannerCard.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPlinkoGame();
       }
     });
-  });
 
-  let lastCaseTrigger = 0;
-  const openCaseBtnEl = document.getElementById('openStarterCaseBtn');
-  const caseImgTriggerEl = document.getElementById('caseImageTriggerBtn');
-  [openCaseBtnEl, caseImgTriggerEl].forEach((el) => {
-    if (!el) return;
-    el.addEventListener('click', () => {
-      if (typeof isOpeningCase !== 'undefined' && isOpeningCase) return;
-      const now = Date.now();
-      if (now - lastCaseTrigger < 300) return;
-      lastCaseTrigger = now;
-      const activeCnt = typeof selectedCaseCount !== 'undefined' && ALLOWED_MODES.includes(Number(selectedCaseCount))
-        ? Number(selectedCaseCount)
-        : statsState.caseMode;
-      addGlobalStat('casesOpened', activeCnt);
-    }, true);
-  });
+    backFromPlinkoBtn.addEventListener('click', () => {
+      if (isPlinkoBusy()) return;
+      if (plinkoAnimFrameId) {
+        cancelAnimationFrame(plinkoAnimFrameId);
+        plinkoAnimFrameId = null;
+      }
+      plinkoScreen.classList.add('hidden');
+      if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
+    });
+  })();
+  </script>
 
-  const spinBtnEl = document.getElementById('spinBtn');
-  if (spinBtnEl) {
-    spinBtnEl.addEventListener('click', () => {
-      if (typeof isSpinning !== 'undefined' && isSpinning) return;
-      addGlobalStat('upgradesPlayed', 1);
-    }, true);
-  }
+  <script>
+  (function () {
+    const crossyBanner = document.getElementById('openCrossyBanner');
+    if (crossyBanner) crossyBanner.remove();
+    const crossyScreen = document.getElementById('crossyScreen');
+    if (crossyScreen) crossyScreen.remove();
+    document.querySelectorAll('.rocket-launch-pad-group, .rocket-pad-gantry, .rocket-pad-floor').forEach((el) => el.remove());
 
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      .rocket-stage-badge {
+        display: none !important;
+      }
+      .rocket-stars-layer {
+        position: absolute;
+        inset: -460px 0 0 0;
+        pointer-events: none;
+      }
+      .rocket-star {
+        position: absolute;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+        animation: starTwinkle 2.2s infinite alternate ease-in-out;
+      }
+      .rocket-star.sm {
+        width: 2px;
+        height: 2px;
+        opacity: 0.72;
+      }
+      .rocket-star.md {
+        width: 3px;
+        height: 3px;
+        opacity: 0.9;
+        animation-duration: 1.7s;
+      }
+      .rocket-star.lg {
+        width: 4px;
+        height: 4px;
+        background: #fef08a;
+        box-shadow: 0 0 10px rgba(254, 240, 138, 0.95);
+        opacity: 1;
+        animation-duration: 1.3s;
+      }
+      @keyframes starTwinkle {
+        0% { opacity: 0.45; transform: scale(0.85); }
+        100% { opacity: 1; transform: scale(1.15); }
+      }
+      .rocket-arena-card,
+      .rocket-arena-card.tier-green,
+      .rocket-arena-card.tier-purple,
+      .rocket-arena-card.tier-yellow,
+      .rocket-arena-card.tier-red {
+        transition: background 1s ease, box-shadow 1s ease !important;
+      }
+      .rocket-craft.semi-real-rocket {
+        width: 54px;
+        height: 82px;
+        font-size: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: visible;
+      }
+      .semi-rocket-body-wrap {
+        position: relative;
+        width: 54px;
+        height: 82px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .semi-rocket-svg {
+        position: relative;
+        z-index: 2;
+        width: 50px;
+        height: 66px;
+        overflow: visible;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+      }
+      .semi-rocket-flame-group {
+        position: absolute;
+        left: 50%;
+        top: 55px;
+        transform: translateX(-50%);
+        width: 24px;
+        height: 36px;
+        z-index: 1;
+        pointer-events: none;
+        transform-origin: 50% 0%;
+        animation: rocketFlameFlicker 0.11s infinite alternate ease-in-out;
+      }
+      .rocket-craft.is-flying .semi-rocket-flame-group {
+        animation: rocketFlameThrust 0.08s infinite alternate ease-in-out;
+      }
+      .semi-flame-outer {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+        width: 18px;
+        height: 32px;
+        border-radius: 50% 50% 50% 50% / 22% 22% 78% 78%;
+        background: radial-gradient(ellipse at 50% 18%, #fff7ed 0%, #facc15 32%, #f97316 68%, rgba(239, 68, 68, 0) 100%);
+        filter: blur(0.6px);
+        animation: flameSwayOuter 0.14s infinite alternate ease-in-out;
+      }
+      .semi-flame-core {
+        position: absolute;
+        left: 50%;
+        top: 1px;
+        transform: translateX(-50%);
+        width: 9px;
+        height: 19px;
+        border-radius: 50% 50% 50% 50% / 25% 25% 75% 75%;
+        background: radial-gradient(ellipse at 50% 20%, #ffffff 0%, #fef08a 60%, rgba(251, 146, 60, 0) 100%);
+        animation: flameSwayCore 0.09s infinite alternate ease-in-out;
+      }
+      .rocket-craft.is-crashed .semi-rocket-flame-group {
+        display: none;
+      }
+      @keyframes rocketFlameFlicker {
+        0%   { transform: translateX(-50%) scaleY(0.62) scaleX(0.82); opacity: 0.78; }
+        100% { transform: translateX(-50%) scaleY(0.82) scaleX(0.95); opacity: 0.95; }
+      }
+      @keyframes rocketFlameThrust {
+        0%   { transform: translateX(-50%) scaleY(1.05) scaleX(0.94); opacity: 0.96; }
+        50%  { transform: translateX(-51%) scaleY(1.28) scaleX(1.06); opacity: 1; }
+        100% { transform: translateX(-49%) scaleY(1.14) scaleX(0.98); opacity: 0.98; }
+      }
+      @keyframes flameSwayOuter {
+        0%   { transform: translateX(-50%) skewX(-4deg); }
+        100% { transform: translateX(-50%) skewX(4deg); }
+      }
+      @keyframes flameSwayCore {
+        0%   { transform: translateX(-50%) scaleY(0.9) skewX(3deg); }
+        100% { transform: translateX(-50%) scaleY(1.12) skewX(-3deg); }
+      }
+      .eternity-stats-panel {
+        width: 100%;
+        background: linear-gradient(160deg, #161c28 0%, #10141d 100%);
+        border: 1px solid #283246;
+        border-radius: 18px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+      }
+      .eternity-stats-header { text-align: center; }
+      .eternity-stats-heading { font-size: 18px; font-weight: 900; color: #ffffff; }
+      .eternity-stats-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+      .eternity-stats-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        width: 100%;
+      }
+      .eternity-stat-box {
+        background: #0d1118;
+        border: 1px solid #232c3d;
+        border-radius: 14px;
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+      }
+      .eternity-stat-emoji { font-size: 24px; line-height: 1; }
+      .eternity-stat-value { font-size: 22px; font-weight: 900; color: #ffd000; line-height: 1.1; }
+      .eternity-stat-title { font-size: 12px; font-weight: 700; color: #e2e8f0; line-height: 1.25; }
+      .eternity-refresh-btn {
+        width: 100%;
+        background: linear-gradient(180deg, #ffe033 0%, #f5b800 100%);
+        color: #111317;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 14px;
+        font-weight: 900;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(styleEl);
 
+    const ALLOWED_MODES = [1, 2, 3, 4];
+    const statsState = {
+      caseMode: 1,
+      casesOpened: 0,
+      upgradesPlayed: 0
+    };
 
-  backBtn.addEventListener('click', () => {
-    statsGameScreen.classList.add('hidden');
-    if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
-  });
+    const gamesScreen = document.getElementById('gamesTabScreen') || document.body;
 
-  refreshBtn.addEventListener('click', () => {
+    const statsGameScreen = document.createElement('div');
+    statsGameScreen.className = 'screen-view hidden';
+    statsGameScreen.id = 'eternityStatsScreen';
+    statsGameScreen.innerHTML = `
+      <div class="app-wrapper">
+        <div class="upgrader-hud-bar">
+          <button type="button" class="back-home-btn" id="backFromEternityStatsBtn">← К играм</button>
+          <div class="hud-stats-group">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Учёт</span>
+              <span class="hud-chip-val chance-accent">Все игроки</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="eternity-stats-panel">
+          <div class="eternity-stats-header">
+            <div class="eternity-stats-heading">Статистика EternityUP</div>
+            <div class="eternity-stats-sub">Общее количество всех открытых кейсов и апгрейдов</div>
+          </div>
+
+          <div class="eternity-stats-cards">
+            <div class="eternity-stat-box">
+              <span class="eternity-stat-emoji">📦</span>
+              <span class="eternity-stat-value" id="eternityCasesCount">0</span>
+              <span class="eternity-stat-title">Открыто кейсов всех игроков</span>
+            </div>
+            <div class="eternity-stat-box">
+              <span class="eternity-stat-emoji">⚡</span>
+              <span class="eternity-stat-value" id="eternityUpgradesCount">0</span>
+              <span class="eternity-stat-title">Сыграно апгрейдов всех игроков</span>
+            </div>
+          </div>
+
+          <button type="button" class="eternity-refresh-btn" id="refreshEternityStatsBtn">Обновить данные</button>
+        </div>
+      </div>
+    `;
+    (gamesScreen.parentElement || document.body).appendChild(statsGameScreen);
+
+    const casesCountEl = document.getElementById('eternityCasesCount');
+    const upgradesCountEl = document.getElementById('eternityUpgradesCount');
+    const backBtn = document.getElementById('backFromEternityStatsBtn');
+    const refreshBtn = document.getElementById('refreshEternityStatsBtn');
+
+    function renderStatsUI() {
+      if (casesCountEl) casesCountEl.textContent = Number(statsState.casesOpened || 0).toLocaleString('ru-RU');
+      if (upgradesCountEl) upgradesCountEl.textContent = Number(statsState.upgradesPlayed || 0).toLocaleString('ru-RU');
+    }
+
+    function getGlobalStatsUrl() {
+      const base = typeof CLOUD_DB_URL === 'string' ? CLOUD_DB_URL.trim().replace(/\/+$/, '') : '';
+      return base ? `${base}/stats/global.json` : '';
+    }
+
+    async function pullGlobalStats() {
+      const url = getGlobalStatsUrl();
+      if (!url) return;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && typeof data === 'object') {
+          if (typeof data.casesOpened === 'number') statsState.casesOpened = Math.max(0, Math.floor(data.casesOpened));
+          if (typeof data.upgradesPlayed === 'number') statsState.upgradesPlayed = Math.max(0, Math.floor(data.upgradesPlayed));
+          renderStatsUI();
+        }
+      } catch (_) {}
+    }
+
+    async function addGlobalStat(field, delta) {
+      const safeDelta = Math.max(1, Math.floor(Number(delta) || 1));
+      statsState[field] = Math.max(0, (Number(statsState[field]) || 0) + safeDelta);
+      renderStatsUI();
+
+      const url = getGlobalStatsUrl();
+      if (!url) return;
+      try {
+        const resp = await fetch(url);
+        const current = resp.ok ? ((await resp.json()) || {}) : {};
+        const nextVal = Math.max(0, (Number(current[field]) || 0) + safeDelta);
+        await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [field]: nextVal, updatedAt: Date.now() })
+        });
+        statsState[field] = nextVal;
+        renderStatsUI();
+      } catch (_) {}
+    }
+
+    document.querySelectorAll('#caseCountBtns .count-btn').forEach((cBtn) => {
+      cBtn.addEventListener('click', () => {
+        const nextMode = Number(cBtn.dataset.count);
+        if (ALLOWED_MODES.includes(nextMode)) {
+          statsState.caseMode = nextMode;
+          renderStatsUI();
+        }
+      });
+    });
+
+    let lastCaseTrigger = 0;
+    const openCaseBtnEl = document.getElementById('openStarterCaseBtn');
+    const caseImgTriggerEl = document.getElementById('caseImageTriggerBtn');
+    [openCaseBtnEl, caseImgTriggerEl].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('click', () => {
+        if (typeof isOpeningCase !== 'undefined' && isOpeningCase) return;
+        const now = Date.now();
+        if (now - lastCaseTrigger < 300) return;
+        lastCaseTrigger = now;
+        const activeCnt = typeof selectedCaseCount !== 'undefined' && ALLOWED_MODES.includes(Number(selectedCaseCount))
+          ? Number(selectedCaseCount)
+          : statsState.caseMode;
+        addGlobalStat('casesOpened', activeCnt);
+      }, true);
+    });
+
+    const spinBtnEl = document.getElementById('spinBtn');
+    if (spinBtnEl) {
+      spinBtnEl.addEventListener('click', () => {
+        if (typeof isSpinning !== 'undefined' && isSpinning) return;
+        addGlobalStat('upgradesPlayed', 1);
+      }, true);
+    }
+
+    backBtn.addEventListener('click', () => {
+      statsGameScreen.classList.add('hidden');
+      if (gamesScreen && gamesScreen.classList) gamesScreen.classList.remove('hidden');
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      pullGlobalStats();
+      renderStatsUI();
+    });
+
     pullGlobalStats();
     renderStatsUI();
-  });
-
-  pullGlobalStats();
-  renderStatsUI();
-})();
-</script>
+  })();
+  </script>
 
 </body>
